@@ -8,7 +8,6 @@ Projekt PRRUZ — optymalizacja globalna algorytmem roju cząstek (PSO).
 .
 ├── main.cpp                 # wejście programu i parametry
 ├── helpers/
-│   ├── rng.h / rng.cpp      # wspólny generator liczb pseudolosowych
 │   ├── functions.h          # deklaracje funkcji testowych
 │   ├── woods.cpp            # funkcja testowa Woods
 │   └── powell.cpp           # funkcja testowa Powell

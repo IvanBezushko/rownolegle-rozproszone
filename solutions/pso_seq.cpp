@@ -1,9 +1,10 @@
 #include "pso_seq.h"
-#include "../helpers/rng.h"
 
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
+#include <random>
+#include <vector>
 
 static int argmin_index(const double* values, int count) {
     int best = 0;
@@ -22,28 +23,24 @@ Result seq(TestFunction f, int n, int swarm_size,
 
     const auto total = static_cast<std::size_t>(swarm_size) * n;
 
-    double* x = new double[total];
-    double* v = new double[total];
-    double* p = new double[total];
-    double* f_best = new double[swarm_size];
-    double* g = new double[n];
-    double* g_old = new double[n];
-    std::uint64_t* rng_state = new std::uint64_t[swarm_size];
+    std::vector<double> x(total);
+    std::vector<double> v(total);
+    std::vector<double> p(total);
+    std::vector<double> f_best(swarm_size);
+    std::vector<double> g(n);
+    std::vector<double> g_old(n);
 
-    // Kazda czastka dostaje osobny poczatkowy stan generatora.
-    for (int i = 0; i < swarm_size; i++) {
-        rng_state[i] =
-            seed ^ (static_cast<std::uint64_t>(i + 1) * 0x9e3779b97f4a7c15ULL);
-    }
+    std::mt19937_64 rng(seed);
+    std::uniform_real_distribution<double> init_dist(-0.5, 0.5);
+    std::uniform_real_distribution<double> unit_dist(0.0, 1.0);
 
     for (int i = 0; i < swarm_size; i++) {
-        // Wskazniki do wiersza czastek.
-        double* xi = x + static_cast<std::size_t>(i) * n;
-        double* vi = v + static_cast<std::size_t>(i) * n;
-        double* pi = p + static_cast<std::size_t>(i) * n;
+        double* xi = x.data() + static_cast<std::size_t>(i) * n;
+        double* vi = v.data() + static_cast<std::size_t>(i) * n;
+        double* pi = p.data() + static_cast<std::size_t>(i) * n;
 
         for (int j = 0; j < n; j++) {
-            xi[j] = uniform01(rng_state[i]) - 0.5;
+            xi[j] = init_dist(rng);
             vi[j] = 0.0;
         }
 
@@ -52,10 +49,10 @@ Result seq(TestFunction f, int n, int swarm_size,
         f_best[i] = f_i;
     }
 
-    int best_idx = argmin_index(f_best, swarm_size);
+    int best_idx = argmin_index(f_best.data(), swarm_size);
     double f_g = f_best[best_idx];
-    const double* best_row = p + static_cast<std::size_t>(best_idx) * n;
-    std::copy_n(best_row, n, g);
+    const double* best_row = p.data() + static_cast<std::size_t>(best_idx) * n;
+    std::copy_n(best_row, n, g.data());
 
     int small_steps_count = 0;
     long long t = 0;
@@ -64,17 +61,15 @@ Result seq(TestFunction f, int n, int swarm_size,
     for (long long iter = 1; iter <= T_max; iter++) {
         t = iter;
 
-        // Zapamietujemy g z poczatku iteracji.
-        std::copy_n(g, n, g_old);
+        std::copy_n(g.data(), n, g_old.data());
 
-        // Aktualizacja i ocena czastek.
         for (int i = 0; i < swarm_size; i++) {
-            double* xi = x + static_cast<std::size_t>(i) * n;
-            double* vi = v + static_cast<std::size_t>(i) * n;
-            double* pi = p + static_cast<std::size_t>(i) * n;
+            double* xi = x.data() + static_cast<std::size_t>(i) * n;
+            double* vi = v.data() + static_cast<std::size_t>(i) * n;
+            double* pi = p.data() + static_cast<std::size_t>(i) * n;
 
-            const double r1 = uniform01(rng_state[i]);
-            const double r2 = uniform01(rng_state[i]);
+            const double r1 = unit_dist(rng);
+            const double r2 = unit_dist(rng);
 
             for (int j = 0; j < n; j++) {
                 vi[j] = w * vi[j]
@@ -91,18 +86,16 @@ Result seq(TestFunction f, int n, int swarm_size,
             }
         }
 
-        // Nowy globalny najlepszy.
-        best_idx = argmin_index(f_best, swarm_size);
+        best_idx = argmin_index(f_best.data(), swarm_size);
         const double f_cand = f_best[best_idx];
 
-        // g zmienia sie tylko przy scislej poprawie.
         if (f_cand < f_g) {
             f_g = f_cand;
-            const double* best_p = p + static_cast<std::size_t>(best_idx) * n;
-            std::copy_n(best_p, n, g);
+            const double* best_p =
+                p.data() + static_cast<std::size_t>(best_idx) * n;
+            std::copy_n(best_p, n, g.data());
         }
 
-        // Kryterium Cauchy'ego.
         double sum_sq = 0.0;
         for (int j = 0; j < n; j++) {
             const double diff = g[j] - g_old[j];
@@ -117,14 +110,7 @@ Result seq(TestFunction f, int n, int swarm_size,
         }
     }
 
-    Result result{g, f_g, t, d_t};
-
-    delete[] x;
-    delete[] v;
-    delete[] p;
-    delete[] f_best;
-    delete[] g_old;
-    delete[] rng_state;
-
-    return result;
+    double* result_g = new double[n];
+    std::copy_n(g.data(), n, result_g);
+    return Result{result_g, f_g, t, d_t};
 }
