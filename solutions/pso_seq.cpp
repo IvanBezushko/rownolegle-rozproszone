@@ -44,21 +44,18 @@ Result seq(TestFunction f, int n, int swarm_size,
 
         for (int j = 0; j < n; j++) {
             xi[j] = uniform01(rng_state[i]) - 0.5;
+            vi[j] = 0.0;
         }
 
-        std::fill_n(vi, n, 0.0);
-
-        double f_i = f(xi, n);
+        const double f_i = f(xi, n);
         std::copy_n(xi, n, pi);
         f_best[i] = f_i;
     }
 
     int best_idx = argmin_index(f_best, swarm_size);
     double f_g = f_best[best_idx];
-    double* best_row = p + static_cast<std::size_t>(best_idx) * n;
-    for (int j = 0; j < n; j++) {
-        g[j] = best_row[j];
-    }
+    const double* best_row = p + static_cast<std::size_t>(best_idx) * n;
+    std::copy_n(best_row, n, g);
 
     int small_steps_count = 0;
     long long t = 0;
@@ -120,11 +117,7 @@ Result seq(TestFunction f, int n, int swarm_size,
         }
     }
 
-    Result result;
-    result.g = g;
-    result.f_g = f_g;
-    result.t = t;
-    result.d_t = d_t;
+    Result result{g, f_g, t, d_t};
 
     delete[] x;
     delete[] v;
