@@ -1,7 +1,7 @@
 #include "functions.h"
 
-double woods(const double* x, int n) {
+double woods(const std::vector<double>& position) {
+    (void)position;
     double sum = 0.0;
-    // function 1
     return sum;
 }

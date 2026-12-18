@@ -1,17 +1,30 @@
 #ifndef PSO_TYPES_H
 #define PSO_TYPES_H
 
+#include <cstdint>
 #include <vector>
 
-// Wspolny typ funkcji testowej dla wszystkich wersji PSO.
-using TestFunction = double (*)(const double*, int);
+using TestFunction = double (*)(const std::vector<double>&);
 
-// Wspolny wynik dzialania algorytmu.
 struct Result {
-    std::vector<double> g;
-    double f_g;
-    long long t;
-    double d_t;
+    std::vector<double> bestPosition;
+    double bestFitness;
+    long long iterations;
+    double lastChange;
+};
+
+struct PsoParameters {
+    int dimension;
+    int swarmSize;
+    long long maxIterations;
+    std::uint64_t seed;
+    double inertiaWeight;
+    double cognitiveWeight;
+    double socialWeight;
+    double tolerance;
+    int convergenceWindow;
+    double initialPositionMin;
+    double initialPositionMax;
 };
 
 #endif

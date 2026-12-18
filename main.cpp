@@ -7,34 +7,98 @@
 #include "solutions/pso_seq.h"
 
 int main(int argc, char* argv[]) {
-    const double w = 0.5;
-    const double c1 = 2.0;
-    const double c2 = 2.0;
-    const double eps = 1e-8;
-    const int K = 50;
-    const int swarm_size = 20;
+    constexpr int defaultDimension = 4;
+    constexpr int defaultSwarmSize = 20;
+    constexpr long long defaultMaxIterations = 10000;
+    constexpr std::uint64_t defaultSeed = 42;
+    constexpr double defaultInertiaWeight = 0.5;
+    constexpr double defaultCognitiveWeight = 2.0;
+    constexpr double defaultSocialWeight = 2.0;
+    constexpr double defaultTolerance = 1e-8;
+    constexpr int defaultConvergenceWindow = 50;
+    constexpr double defaultInitialPositionMin = -0.5;
+    constexpr double defaultInitialPositionMax = 0.5;
 
-    int n = 4;
-    long long T_max = 10000;
-    std::uint64_t seed = 42;
+    PsoParameters parameters{
+        defaultDimension,
+        defaultSwarmSize,
+        defaultMaxIterations,
+        defaultSeed,
+        defaultInertiaWeight,
+        defaultCognitiveWeight,
+        defaultSocialWeight,
+        defaultTolerance,
+        defaultConvergenceWindow,
+        defaultInitialPositionMin,
+        defaultInitialPositionMax
+    };
 
-    if (argc > 1) n = static_cast<int>(std::strtol(argv[1], nullptr, 10));
-    if (argc > 2) T_max = std::strtoll(argv[2], nullptr, 10);
-    if (argc > 3) seed = std::strtoull(argv[3], nullptr, 10);
+    if (argc > 1) {
+        parameters.dimension =
+            static_cast<int>(std::strtol(argv[1], nullptr, 10));
+    }
+    if (argc > 2) {
+        parameters.maxIterations = std::strtoll(argv[2], nullptr, 10);
+    }
+    if (argc > 3) {
+        parameters.seed = std::strtoull(argv[3], nullptr, 10);
+    }
+    if (argc > 4) {
+        parameters.swarmSize =
+            static_cast<int>(std::strtol(argv[4], nullptr, 10));
+    }
+    if (argc > 5) {
+        parameters.inertiaWeight = std::strtod(argv[5], nullptr);
+    }
+    if (argc > 6) {
+        parameters.cognitiveWeight = std::strtod(argv[6], nullptr);
+    }
+    if (argc > 7) {
+        parameters.socialWeight = std::strtod(argv[7], nullptr);
+    }
+    if (argc > 8) {
+        parameters.tolerance = std::strtod(argv[8], nullptr);
+    }
+    if (argc > 9) {
+        parameters.convergenceWindow =
+            static_cast<int>(std::strtol(argv[9], nullptr, 10));
+    }
+    if (argc > 10) {
+        parameters.initialPositionMin = std::strtod(argv[10], nullptr);
+    }
+    if (argc > 11) {
+        parameters.initialPositionMax = std::strtod(argv[11], nullptr);
+    }
 
-    if (n <= 0 || n % 4 != 0) {
-        std::cout << "n musi byc dodatnia wielokrotnoscia 4\n";
+    if (parameters.dimension <= 0 || parameters.dimension % 4 != 0) {
+        std::cout << "dimension musi byc dodatnia wielokrotnoscia 4\n";
         return 1;
     }
-    if (T_max <= 0) {
-        std::cout << "T_max musi byc > 0\n";
+    if (parameters.swarmSize <= 0) {
+        std::cout << "swarmSize musi byc > 0\n";
+        return 1;
+    }
+    if (parameters.maxIterations <= 0) {
+        std::cout << "maxIterations musi byc > 0\n";
+        return 1;
+    }
+    if (parameters.tolerance < 0.0) {
+        std::cout << "tolerance nie moze byc ujemna\n";
+        return 1;
+    }
+    if (parameters.convergenceWindow <= 0) {
+        std::cout << "convergenceWindow musi byc > 0\n";
+        return 1;
+    }
+    if (parameters.initialPositionMin >= parameters.initialPositionMax) {
+        std::cout << "initialPositionMin musi byc mniejsze od "
+                     "initialPositionMax\n";
         return 1;
     }
 
-    Result r = seq(woods, n, swarm_size,
-                   w, c1, c2, eps, K, T_max, seed);
+    Result result = seq(woods, parameters);
 
-    std::cout << "f_g = " << r.f_g << '\n';
-    std::cout << "residual = " << std::sqrt(r.f_g) << '\n';
+    std::cout << "bestFitness = " << result.bestFitness << '\n';
+    std::cout << "residual = " << std::sqrt(result.bestFitness) << '\n';
     return 0;
 }

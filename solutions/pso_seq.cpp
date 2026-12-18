@@ -1,114 +1,145 @@
 #include "pso_seq.h"
 
-#include <algorithm>
 #include <cmath>
-#include <cstddef>
 #include <random>
 #include <vector>
 
-static int argmin_index(const double* values, int count) {
-    int best = 0;
-    for (int i = 1; i < count; i++) {
-        if (values[i] < values[best]) {
-            best = i;
+struct Swarm {
+    std::vector<std::vector<double>> positions;
+    std::vector<std::vector<double>> velocities;
+    std::vector<std::vector<double>> personalBestPositions;
+    std::vector<double> personalBestFitness;
+    std::vector<double> globalBestPosition;
+    double globalBestFitness;
+};
+
+static int findBestIndex(const std::vector<double>& fitnessValues) {
+    int bestIndex = 0;
+    for (int i = 1; i < static_cast<int>(fitnessValues.size()); i++) {
+        if (fitnessValues[i] < fitnessValues[bestIndex]) {
+            bestIndex = i;
         }
     }
-    return best;
+    return bestIndex;
 }
 
-Result seq(TestFunction f, int n, int swarm_size,
-           double w, double c1, double c2,
-           double eps, int K, long long T_max,
-           std::uint64_t seed) {
+static Swarm initializePopulation(TestFunction fitness,
+                                  const PsoParameters& parameters,
+                                  std::mt19937_64& rng) {
+    Swarm swarm;
 
-    const auto total = static_cast<std::size_t>(swarm_size) * n;
+    swarm.positions.assign(parameters.swarmSize,
+                           std::vector<double>(parameters.dimension));
+    swarm.velocities.assign(parameters.swarmSize,
+                            std::vector<double>(parameters.dimension, 0.0));
+    swarm.personalBestPositions.assign(
+        parameters.swarmSize, std::vector<double>(parameters.dimension));
+    swarm.personalBestFitness.resize(parameters.swarmSize);
 
-    std::vector<double> x(total);
-    std::vector<double> v(total);
-    std::vector<double> p(total);
-    std::vector<double> f_best(swarm_size);
-    std::vector<double> g(n);
-    std::vector<double> g_old(n);
+    std::uniform_real_distribution<double> initialPositionDistribution(
+        parameters.initialPositionMin, parameters.initialPositionMax);
 
-    std::mt19937_64 rng(seed);
-    std::uniform_real_distribution<double> init_dist(-0.5, 0.5);
-    std::uniform_real_distribution<double> unit_dist(0.0, 1.0);
-
-    for (int i = 0; i < swarm_size; i++) {
-        double* xi = x.data() + static_cast<std::size_t>(i) * n;
-        double* vi = v.data() + static_cast<std::size_t>(i) * n;
-        double* pi = p.data() + static_cast<std::size_t>(i) * n;
-
-        for (int j = 0; j < n; j++) {
-            xi[j] = init_dist(rng);
-            vi[j] = 0.0;
+    for (int i = 0; i < parameters.swarmSize; i++) {
+        for (int j = 0; j < parameters.dimension; j++) {
+            swarm.positions[i][j] = initialPositionDistribution(rng);
         }
 
-        const double f_i = f(xi, n);
-        std::copy_n(xi, n, pi);
-        f_best[i] = f_i;
+        swarm.personalBestPositions[i] = swarm.positions[i];
+        swarm.personalBestFitness[i] = fitness(swarm.positions[i]);
     }
 
-    int best_idx = argmin_index(f_best.data(), swarm_size);
-    double f_g = f_best[best_idx];
-    const double* best_row = p.data() + static_cast<std::size_t>(best_idx) * n;
-    std::copy_n(best_row, n, g.data());
+    const int bestIndex = findBestIndex(swarm.personalBestFitness);
+    swarm.globalBestPosition = swarm.personalBestPositions[bestIndex];
+    swarm.globalBestFitness = swarm.personalBestFitness[bestIndex];
 
-    int small_steps_count = 0;
-    long long t = 0;
-    double d_t = 0.0;
+    return swarm;
+}
 
-    for (long long iter = 1; iter <= T_max; iter++) {
-        t = iter;
+static void generateNewPopulation(Swarm& swarm,
+                                  TestFunction fitness,
+                                  const PsoParameters& parameters,
+                                  std::mt19937_64& rng) {
+    std::uniform_real_distribution<double> randomDistribution(0.0, 1.0);
 
-        std::copy_n(g.data(), n, g_old.data());
+    for (int i = 0; i < parameters.swarmSize; i++) {
+        const double randomCognitive = randomDistribution(rng);
+        const double randomSocial = randomDistribution(rng);
 
-        for (int i = 0; i < swarm_size; i++) {
-            double* xi = x.data() + static_cast<std::size_t>(i) * n;
-            double* vi = v.data() + static_cast<std::size_t>(i) * n;
-            double* pi = p.data() + static_cast<std::size_t>(i) * n;
+        for (int j = 0; j < parameters.dimension; j++) {
+            double& velocity = swarm.velocities[i][j];
+            const double position = swarm.positions[i][j];
+            const double personalBest = swarm.personalBestPositions[i][j];
+            const double globalBest = swarm.globalBestPosition[j];
 
-            const double r1 = unit_dist(rng);
-            const double r2 = unit_dist(rng);
+            velocity = parameters.inertiaWeight * velocity
+                     + parameters.cognitiveWeight * randomCognitive
+                           * (personalBest - position)
+                     + parameters.socialWeight * randomSocial
+                           * (globalBest - position);
 
-            for (int j = 0; j < n; j++) {
-                vi[j] = w * vi[j]
-                      + c1 * r1 * (pi[j] - xi[j])
-                      + c2 * r2 * (g_old[j] - xi[j]);
+            swarm.positions[i][j] = position + velocity;
+        }
 
-                xi[j] += vi[j];
+        const double newFitness = fitness(swarm.positions[i]);
+        if (newFitness < swarm.personalBestFitness[i]) {
+            swarm.personalBestPositions[i] = swarm.positions[i];
+            swarm.personalBestFitness[i] = newFitness;
+        }
+    }
+}
+
+static void updateGlobalBest(Swarm& swarm) {
+    const int bestIndex = findBestIndex(swarm.personalBestFitness);
+
+    if (swarm.personalBestFitness[bestIndex] < swarm.globalBestFitness) {
+        swarm.globalBestFitness = swarm.personalBestFitness[bestIndex];
+        swarm.globalBestPosition = swarm.personalBestPositions[bestIndex];
+    }
+}
+
+static double calculatePositionChange(const std::vector<double>& first,
+                                      const std::vector<double>& second) {
+    double sum = 0.0;
+    for (int j = 0; j < static_cast<int>(first.size()); j++) {
+        const double difference = first[j] - second[j];
+        sum += difference * difference;
+    }
+    return std::sqrt(sum);
+}
+
+Result seq(TestFunction fitness, const PsoParameters& parameters) {
+    std::mt19937_64 rng(parameters.seed);
+    Swarm swarm = initializePopulation(fitness, parameters, rng);
+
+    int consecutiveSmallChanges = 0;
+    long long iteration = 0;
+    double lastChange = 0.0;
+
+    for (long long currentIteration = 1;
+         currentIteration <= parameters.maxIterations;
+         currentIteration++) {
+        iteration = currentIteration;
+
+        const std::vector<double> previousGlobalBest =
+            swarm.globalBestPosition;
+
+        generateNewPopulation(swarm, fitness, parameters, rng);
+        updateGlobalBest(swarm);
+        lastChange = calculatePositionChange(swarm.globalBestPosition,
+                                              previousGlobalBest);
+
+        if (lastChange < parameters.tolerance) {
+            consecutiveSmallChanges++;
+            if (consecutiveSmallChanges >= parameters.convergenceWindow) {
+                break;
             }
-
-            const double f_i = f(xi, n);
-            if (f_i < f_best[i]) {
-                std::copy_n(xi, n, pi);
-                f_best[i] = f_i;
-            }
-        }
-
-        best_idx = argmin_index(f_best.data(), swarm_size);
-        const double f_cand = f_best[best_idx];
-
-        if (f_cand < f_g) {
-            f_g = f_cand;
-            const double* best_p =
-                p.data() + static_cast<std::size_t>(best_idx) * n;
-            std::copy_n(best_p, n, g.data());
-        }
-
-        double sum_sq = 0.0;
-        for (int j = 0; j < n; j++) {
-            const double diff = g[j] - g_old[j];
-            sum_sq += diff * diff;
-        }
-        d_t = std::sqrt(sum_sq);
-
-        if (d_t < eps) {
-            if (++small_steps_count >= K) break;
         } else {
-            small_steps_count = 0;
+            consecutiveSmallChanges = 0;
         }
     }
 
-    return Result{g, f_g, t, d_t};
+    return Result{swarm.globalBestPosition,
+                  swarm.globalBestFitness,
+                  iteration,
+                  lastChange};
 }
