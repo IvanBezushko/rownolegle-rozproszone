@@ -110,7 +110,5 @@ Result seq(TestFunction f, int n, int swarm_size,
         }
     }
 
-    double* result_g = new double[n];
-    std::copy_n(g.data(), n, result_g);
-    return Result{result_g, f_g, t, d_t};
+    return Result{g, f_g, t, d_t};
 }

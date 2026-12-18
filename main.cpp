@@ -36,6 +36,5 @@ int main(int argc, char* argv[]) {
 
     std::cout << "f_g = " << r.f_g << '\n';
     std::cout << "residual = " << std::sqrt(r.f_g) << '\n';
-    delete[] r.g;
     return 0;
 }
