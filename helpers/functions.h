@@ -3,7 +3,7 @@
 
 #include <vector>
 
-double woods(const std::vector<double>& position);
-double powell(const std::vector<double>& position);
+double woods(const std::vector<double> &position);
+double powell(const std::vector<double> &position);
 
 #endif
