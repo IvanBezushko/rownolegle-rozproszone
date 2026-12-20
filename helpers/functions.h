@@ -6,4 +6,7 @@
 double woods(const std::vector<double> &position);
 double powell(const std::vector<double> &position);
 
+std::vector<double> woodsInitialPosition(int dimension);
+std::vector<double> powellInitialPosition(int dimension);
+
 #endif

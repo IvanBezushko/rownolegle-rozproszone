@@ -3,6 +3,8 @@
 
 #include "pso_types.h"
 
-Result runSequentialPso(TestFunction fitness, const PsoParameters &parameters);
+Result runSequentialPso(FitnessFunction fitness,
+                        InitialPositionFunction initialPosition,
+                        const PsoParameters &parameters);
 
 #endif

@@ -23,7 +23,8 @@ static int findBestIndex(const std::vector<double> &fitnessValues) {
   return bestIndex;
 }
 
-static Swarm initializePopulation(TestFunction fitness,
+static Swarm initializePopulation(FitnessFunction fitness,
+                                  InitialPositionFunction initialPosition,
                                   const PsoParameters &parameters,
                                   std::mt19937_64 &rng) {
   Swarm swarm;
@@ -39,11 +40,15 @@ static Swarm initializePopulation(TestFunction fitness,
   std::uniform_real_distribution<double> initialPositionDistribution(
       parameters.initialPositionMin, parameters.initialPositionMax);
 
-  for (int i = 0; i < parameters.swarmSize; i++) {
+  swarm.positions[0] = initialPosition(parameters.dimension);
+
+  for (int i = 1; i < parameters.swarmSize; i++) {
     for (int j = 0; j < parameters.dimension; j++) {
       swarm.positions[i][j] = initialPositionDistribution(rng);
     }
+  }
 
+  for (int i = 0; i < parameters.swarmSize; i++) {
     swarm.personalBestPositions[i] = swarm.positions[i];
     swarm.personalBestFitness[i] = fitness(swarm.positions[i]);
   }
@@ -55,7 +60,7 @@ static Swarm initializePopulation(TestFunction fitness,
   return swarm;
 }
 
-static void generateNewPopulation(Swarm &swarm, TestFunction fitness,
+static void generateNewPopulation(Swarm &swarm, FitnessFunction fitness,
                                   const PsoParameters &parameters,
                                   std::mt19937_64 &rng) {
   std::uniform_real_distribution<double> randomDistribution(0.0, 1.0);
@@ -96,8 +101,8 @@ static void updateGlobalBest(Swarm &swarm) {
   }
 }
 
-static double calculatePositionChange(const std::vector<double> &first,
-                                      const std::vector<double> &second) {
+static double calculateCauchyChange(const std::vector<double> &first,
+                                    const std::vector<double> &second) {
   double sum = 0.0;
   for (int j = 0; j < static_cast<int>(first.size()); j++) {
     const double difference = first[j] - second[j];
@@ -106,13 +111,15 @@ static double calculatePositionChange(const std::vector<double> &first,
   return std::sqrt(sum);
 }
 
-Result runSequentialPso(TestFunction fitness, const PsoParameters &parameters) {
+Result runSequentialPso(FitnessFunction fitness,
+                        InitialPositionFunction initialPosition,
+                        const PsoParameters &parameters) {
   std::mt19937_64 rng(parameters.seed);
-  Swarm swarm = initializePopulation(fitness, parameters, rng);
+  Swarm swarm = initializePopulation(fitness, initialPosition, parameters, rng);
 
   int consecutiveSmallChanges = 0;
   long long iteration = 0;
-  double lastChange = 0.0;
+  double lastCauchyChange = 0.0;
 
   for (long long currentIteration = 1;
        currentIteration <= parameters.maxIterations; currentIteration++) {
@@ -122,10 +129,11 @@ Result runSequentialPso(TestFunction fitness, const PsoParameters &parameters) {
 
     generateNewPopulation(swarm, fitness, parameters, rng);
     updateGlobalBest(swarm);
-    lastChange =
-        calculatePositionChange(swarm.globalBestPosition, previousGlobalBest);
+    // Kryterium Cauchy'ego: norma roznicy globalnego bestu miedzy iteracjami.
+    lastCauchyChange =
+        calculateCauchyChange(swarm.globalBestPosition, previousGlobalBest);
 
-    if (lastChange < parameters.tolerance) {
+    if (lastCauchyChange < parameters.tolerance) {
       consecutiveSmallChanges++;
       if (consecutiveSmallChanges >= parameters.convergenceWindow) {
         break;
@@ -136,5 +144,5 @@ Result runSequentialPso(TestFunction fitness, const PsoParameters &parameters) {
   }
 
   return Result{swarm.globalBestPosition, swarm.globalBestFitness, iteration,
-                lastChange};
+                lastCauchyChange};
 }

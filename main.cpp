@@ -87,7 +87,7 @@ int main(int argc, char *argv[]) {
     return 1;
   }
 
-  Result result = runSequentialPso(woods, parameters);
+  Result result = runSequentialPso(woods, woodsInitialPosition, parameters);
 
   std::cout << "bestFitness = " << result.bestFitness << '\n';
   std::cout << "residual = " << std::sqrt(result.bestFitness) << '\n';

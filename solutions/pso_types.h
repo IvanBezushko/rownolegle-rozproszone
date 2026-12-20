@@ -4,13 +4,14 @@
 #include <cstdint>
 #include <vector>
 
-using TestFunction = double (*)(const std::vector<double> &);
+using FitnessFunction = double (*)(const std::vector<double> &);
+using InitialPositionFunction = std::vector<double> (*)(int dimension);
 
 struct Result {
   std::vector<double> bestPosition;
   double bestFitness;
   long long iterations;
-  double lastChange;
+  double lastCauchyChange;
 };
 
 struct PsoParameters {
