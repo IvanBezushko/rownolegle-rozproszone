@@ -1,0 +1,267 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[a4paper,margin=2.5cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[polish]{babel}
+\usepackage{lmodern}
+\usepackage{minted}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx,float,booktabs,tabularx,longtable}
+\usepackage{xcolor,listings,hyperref,enumitem,fancyhdr}
+
+\hypersetup{colorlinks=true,linkcolor=blue,urlcolor=blue}
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{Programowanie równoległe i rozproszone}
+\rhead{PW, Wydział Elektryczny}
+\cfoot{\thepage}
+\setlength{\headheight}{14pt}
+
+\lstdefinestyle{kod}{
+  basicstyle=\ttfamily\small,
+  numbers=left, numberstyle=\tiny\color{gray}, numbersep=8pt,
+  frame=single, breaklines=true, showstringspaces=false, tabsize=4
+}
+\lstset{style=kod}
+
+% Uzupełnić dane zespołu:
+\newcommand{\firstAuthor}{Ivan Bezushko, <nr. indeksu>}
+\newcommand{\secondAuthor}{Dmytro Dzhusov, <nr. indeksu>}
+\newcommand{\thirdAuthor}{Filip Patuła, <nr. indeksu>}
+\newcommand{\fourthAuthor}{Mykola Pozniak, <nr. indeksu>}
+\newcommand{\dataRaportu}{<data>}
+
+\title{\textbf{Programowanie równoległe i rozproszone}\\[0.4cm]
+\Large Projekt -- Etap I\\[0.2cm]
+\large Optymalizacja globalna -- algorytm roju cząstek (PSO)}
+\author{\firstAuthor\\\secondAuthor\\\thirdAuthor\\\fourthAuthor}
+\date{\dataRaportu}
+
+\begin{document}
+\maketitle
+\thispagestyle{fancy}
+\tableofcontents
+\newpage
+
+\section{Cel i zakres projektu}
+Celem pierwszej części projektu jest implementacja algorytmu roju cząstek (ang. \textit{Particle Swarm Optimization}, PSO), przygotowanie wersji sekwencyjnej oraz jej równoleglenie z wykorzystaniem wybranych narzędzi. Następnie porównane zostaną czasy wykonania dla różnych rozmiarów problemu i liczby rdzeni/wątków. Niniejsze sprawozdanie obejmuje wyłącznie Etap I.
+
+\subsection{Zakres wykonanych prac}
+\begin{itemize}
+  \item Implementacja sekwencyjnej wersji PSO;
+  \item Implementacja równoległa z użyciem <narzędzie 1>;
+  \item Implementacja równoległa z użyciem <narzędzie 2>;
+  \item Testy poprawności i pomiary czasu;
+  \item Analiza przyspieszenia i skalowalności.
+\end{itemize}
+
+\section{Opis problemu optymalizacyjnego}
+\subsection{Funkcje testowe}
+W projekcie wykorzystano dwie funkcje wskazane w dodatku do zadania:
+\begin{enumerate}
+  \item \textbf{Funkcja 1 -- [nazwa]:}
+  \[
+    f_1(\ldots)=\ldots
+  \]
+  \item \textbf{Funkcja 2 -- [nazwa]:}
+  \[
+    f_2(\ldots)=\ldots
+  \]
+\end{enumerate}
+
+\subsection{Parametry algorytmu}
+\begin{table}[H]
+\centering
+\caption{Parametry algorytmu PSO}
+\begin{tabular}{p{5cm} p{10cm}}
+\toprule
+\textbf{Parametr} & \textbf{Wartość / opis}\\
+\midrule
+Liczba cząstek & [wartość]\\
+Wymiar problemu & [wartość]\\
+Współczynnik bezwładności $\omega$ & [wartość]\\
+Współczynniki $c_1$, $c_2$ & [wartości]\\
+Maksymalna liczba iteracji & [wartość]\\
+Kryterium zakończenia & [opis, w tym kryterium zbieżności]\\
+Zakres pozycji i prędkości & [zakresy]\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Opis algorytmu PSO}
+\subsection{Idea działania}
+Algorytm PSO (Particle Swarm Optimization) jest metodą optymalizacji inspirowaną zachowaniem grup zwierząt, np. stada ptaków. Polega na wykorzystaniu zbioru cząstek, które wspólnie poszukują najlepszego rozwiązania danego problemu.
+
+Każda cząstka ma określoną pozycję i prędkość, a także zapamiętuje najlepsze rozwiązanie, jakie dotychczas znalazła. Dodatkowo uwzględnia najlepszy wynik znaleziony przez cały rój. Na tej podstawie w każdej iteracji aktualizuje swoją prędkość i pozycję, stopniowo zbliżając się do lepszego rozwiązania.
+
+Proces powtarza się do momentu spełnienia warunku zakończenia algorytmu, np. osiągnięcia określonej liczby iteracji lub uzyskania wymaganej dokładności wyniku.
+
+\subsection{Wzory algorytmu}
+Aktualizacja prędkości cząstki:
+\[
+v_i(t+1)=\omega v_i(t)+c_1r_1(p_i-x_i(t))
++c_2r_2(g-x_i(t)).
+\]
+Aktualizacja pozycji:
+\[
+x_i(t+1)=x_i(t)+v_i(t+1).
+\]
+gdzie $x_i$ oznacza pozycję cząstki, $v_i$ jej prędkość, $\omega$ współczynnik bezwładności, $c_1,c_2$ współczynniki przyspieszenia, $r_1,r_2$ wartości losowe, $p_i$ najlepszą pozycję lokalną, a $g$ najlepszą pozycję całego roju. 
+
+Każda cząstka zapamiętuje najlepszą pozycję, w której dotychczas się znajdowała. Jest ona oznaczana jako ($p_i$). Jeżeli w kolejnej iteracji cząstka znajdzie lepsze rozwiązanie, jej najlepsza pozycja zostaje zaktualizowana. Podobnie aktualizowana jest najlepsza pozycja całego roju ($g$), czyli najlepsze rozwiązanie znalezione przez dowolną cząstkę.
+
+W przypadku przekroczenia dopuszczalnego zakresu dziedziny pozycja cząstki jest ograniczana do ustalonych granic. Dzięki temu algorytm nie sprawdza punktów spoza obszaru poszukiwań.
+
+Algorytm kończy działanie po osiągnięciu maksymalnej liczby iteracji lub spełnieniu przyjętego kryterium zbieżności. W naszym przypadku wykorzystujemy kryterium \textbf{TODO: DODAĆ NASZ KRYTERIUM}
+
+\subsection{Schemat algorytmu}
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\textwidth]{img/pso_diagram.png}
+\caption{Schemat działania algorytmu PSO}
+\end{figure}
+
+\section{Implementacja sekwencyjna}
+\subsection{Organizacja programu}
+TODO
+\subsection{Przebieg obliczeń}
+TODO
+\subsection{Fragmenty kodu}
+
+\begin{listing}[H]
+\caption{Fragment implementacji sekwencyjnej}
+\label{lst:sequence-impl}
+\begin{minted}[linenos, breaklines]{c++}
+/* Nasz kod. */
+\end{minted}
+\end{listing}
+
+
+\subsection{Weryfikacja poprawności}
+TODO
+
+\section{Implementacje równoległe}
+% Skopiować podsekcję dla każdego narzędzia wykorzystanego w Etapie I.
+\subsection{Narzędzie 1: [nazwa]}
+\subsubsection{Podział pracy}
+TODO: Opisać, jak podzielono cząstki lub obliczenia pomiędzy wątki/procesy.
+\subsubsection{Synchronizacja i współdzielenie danych}
+TODO: Opisać aktualizację najlepszego rozwiązania globalnego, synchronizację i sposób unikania wyścigów danych.
+\subsubsection{Implementacja}
+\begin{listing}[H]
+\caption{Fragment implementacji -- narzędzie 1}
+\label{lst:sequence-impl}
+\begin{minted}[linenos, breaklines]{c++}
+/* Nasz kod. */
+\end{minted}
+\end{listing}
+
+
+\subsubsection{Problemy i rozwiązania}
+[Opisać napotkane problemy i sposób ich rozwiązania.]
+
+\subsection{Narzędzie 2: [nazwa]}
+\subsubsection{Podział pracy}
+TODO: Opisać podział obliczeń.
+\subsubsection{Synchronizacja i komunikacja}
+TODO: Opisać synchronizację, wymianę danych i aktualizację najlepszego rozwiązania.
+\subsubsection{Implementacja}
+\begin{listing}[H]
+\caption{Fragment implementacji -- narzędzie 2}
+\label{lst:sequence-impl}
+\begin{minted}[linenos, breaklines]{c++}
+/* Nasz kod. */
+\end{minted}
+\end{listing}
+\subsubsection{Problemy i rozwiązania}
+TODO
+
+\section{Metodyka testów i pomiarów}
+\subsection{Środowisko testowe}
+\begin{table}[H]
+\centering
+\caption{Konfiguracja środowiska}
+\begin{tabular}{p{5cm}|p{10cm}}
+Procesor & [model]\\ \hline
+Liczba rdzeni fizycznych / wątków sprzętowych & [wartości]\\ \hline
+Pamięć RAM & [wartość]\\ \hline
+System operacyjny & [nazwa i wersja]\\ \hline
+Kompilator i wersja & [dane]\\ \hline
+Opcje kompilacji & [np. flagi optymalizacji]\\ \hline
+Język programowania & [język i wersja]\\ \hline
+\end{tabular}
+\end{table}
+
+\subsection{Plan eksperymentów}
+Testy przeprowadzono dla obu funkcji i różnych rozmiarów problemu. Rozmiar danych dobrano tak, aby wykonanie wersji sekwencyjnej trwało około 2 minut, zgodnie z wymaganiami projektu. Pomiary wykonano dla różnych dostępnych liczb rdzeni/wątków, np. $p\in\{1,2,4,8\}$. Każdy pomiar powtórzono [liczba] razy.
+
+\subsection{Pomiar czasu}
+TODO: Opisać użyty mechanizm pomiaru czasu oraz wskazać, czy pomiar obejmuje inicjalizację, obliczenia, synchronizację i komunikację.
+
+\section{Wyniki}
+\subsection{Wyniki dla funkcji 1}
+\begin{table}[H]
+\centering
+\caption{Czasy wykonania dla funkcji 1}
+\begin{tabular}{p{2.5cm}| p{2.5cm}| p{2.8cm}| p{2.8cm}| p{2.5cm}}
+Rozmiar problemu & Liczba rdzeni/wątków & Sekwencyjnie [s] & Równolegle [s] & Przyspieszenie\\ \hline
+a & 1 & a& a & a\\ \hline
+a & 1 & a& a & a\\ \hline
+a & 1 & a& a & a\\ \hline
+a & 1 & a& a & a\\ \hline
+\end{tabular}
+\end{table}
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\textwidth]{img/function_1.png}
+\caption{Wyniki pomiarów dla funkcji 1}
+\end{figure}
+
+\subsection{Wyniki dla funkcji 2}
+\begin{table}[H]
+\centering
+\caption{Czasy wykonania dla funkcji 2}
+\begin{tabular}{p{2.5cm}| p{2.5cm}| p{2.8cm}| p{2.8cm} |p{2.5cm}}
+Rozmiar problemu & Liczba rdzeni/wątków & Sekwencyjnie [s] & Równolegle [s] & Przyspieszenie\\
+a & 1 & a& a & a\\ \hline
+a & 1 & a& a & a\\ \hline
+a & 1 & a& a & a\\ \hline
+a & 1 & a& a & a\\ \hline
+\end{tabular}
+\end{table}
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\textwidth]{img/function_2.png}
+\caption{Wyniki pomiarów dla funkcji 2}
+\end{figure}
+
+\section{Analiza przyspieszenia i skalowalności}
+Przyspieszenie obliczeń obliczono zgodnie z definicją z podanym wzorem:
+\[
+S(n,p)=\frac{T(n,1)}{T(n,p)},
+\]
+gdzie $n$ oznacza rozmiar problemu, $p$ liczbę rdzeni/wątków, $T(n,1)$ czas wykonania dla jednego rdzenia/wątku, a $T(n,p)$ czas wykonania dla $p$ rdzeni/wątków.
+
+\subsection{Przykładowe obliczenie}
+\[
+T(n,1)=[\ldots]\ \mathrm{s},\qquad T(n,p)=[\ldots]\ \mathrm{s},
+\]
+\[
+S(n,p)=\frac{[\ldots]}{[\ldots]}=[\ldots].
+\]
+
+
+\subsection{Analiza wyników}
+TODO
+
+\section{Wnioski}
+TODO
+
+\section{Bibliografia}
+\begin{enumerate}
+  \item Materiały wykładowe z przedmiotu Programowanie równoległe i rozproszone.
+  \item Dokumentacja wykorzystanych narzędzi: [adresy URL].
+  \item Opis algorytmu PSO: \url{https://www.baeldung.com/cs/pso}.
+\end{enumerate}
+
+\end{document}
