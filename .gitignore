@@ -28,7 +28,6 @@ out/
 *.nav
 *.snm
 *.vrb
-*.pdf
 _minted/
 .DS_Store
 
