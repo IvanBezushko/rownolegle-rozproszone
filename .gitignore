@@ -34,3 +34,6 @@ _minted/
 .vscode/
 .idea/
 .vs/
+pso_main
+*.o
+
