@@ -1,2 +1,5 @@
-pso_seq
-*.o
+.clang-format
+.clang-tidy
+compile_command.json
+pso_main.exe
+.vscode/settings.json
