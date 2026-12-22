@@ -5,7 +5,7 @@
 #include <vector>
 
 using FitnessFunction = double (*)(const std::vector<double> &);
-using InitialPositionFunction = std::vector<double> (*)(int dimension);
+using InitialPositionFunction = std::vector<double> (*)(const int dimension);
 
 struct Result {
   std::vector<double> bestPosition;

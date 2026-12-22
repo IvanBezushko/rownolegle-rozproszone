@@ -1,10 +1,32 @@
 #include <cmath>
+#include <cstddef>
 #include <cstdint>
-#include <cstdlib>
 #include <iostream>
+#include <string>
+#include <vector>
 
 #include "helpers/functions.h"
 #include "solutions/pso_seq.h"
+
+namespace {
+constexpr std::size_t argDimension = 1;
+constexpr std::size_t argMaxIterations = 2;
+constexpr std::size_t argSeed = 3;
+constexpr std::size_t argSwarmSize = 4;
+constexpr std::size_t argInertiaWeight = 5;
+constexpr std::size_t argCognitiveWeight = 6;
+constexpr std::size_t argSocialWeight = 7;
+constexpr std::size_t argTolerance = 8;
+constexpr std::size_t argConvergenceWindow = 9;
+constexpr std::size_t argInitialPositionMin = 10;
+constexpr std::size_t argInitialPositionMax = 11;
+constexpr std::size_t argSelectedFunction = 12;
+
+enum class TestFunction : std::uint8_t {
+  Woods,
+  Powell,
+};
+} // namespace
 
 int main(int argc, char *argv[]) {
   constexpr int defaultDimension = 4;
@@ -18,53 +40,73 @@ int main(int argc, char *argv[]) {
   constexpr int defaultConvergenceWindow = 50;
   constexpr double defaultInitialPositionMin = -0.5;
   constexpr double defaultInitialPositionMax = 0.5;
+  const std::string defaultSelectedFunction = "woods";
 
-  PsoParameters parameters{defaultDimension,         defaultSwarmSize,
-                           defaultMaxIterations,     defaultSeed,
-                           defaultInertiaWeight,     defaultCognitiveWeight,
-                           defaultSocialWeight,      defaultTolerance,
-                           defaultConvergenceWindow, defaultInitialPositionMin,
-                           defaultInitialPositionMax};
+  PsoParameters parameters{
+      defaultDimension,
+      defaultSwarmSize,
+      defaultMaxIterations,
+      defaultSeed,
+      defaultInertiaWeight,
+      defaultCognitiveWeight,
+      defaultSocialWeight,
+      defaultTolerance,
+      defaultConvergenceWindow,
+      defaultInitialPositionMin,
+      defaultInitialPositionMax,
+  };
 
-  if (argc > 1) {
-    parameters.dimension = static_cast<int>(std::strtol(argv[1], nullptr, 10));
+  std::string selectedFunctionName = defaultSelectedFunction;
+
+  const std::vector<std::string> args(argv, argv + argc);
+
+  if (args.size() > argDimension) {
+    parameters.dimension = std::stoi(args.at(argDimension));
   }
-  if (argc > 2) {
-    parameters.maxIterations = std::strtoll(argv[2], nullptr, 10);
+  if (args.size() > argMaxIterations) {
+    parameters.maxIterations = std::stoll(args.at(argMaxIterations));
   }
-  if (argc > 3) {
-    parameters.seed = std::strtoull(argv[3], nullptr, 10);
+  if (args.size() > argSeed) {
+    parameters.seed = std::stoull(args.at(argSeed));
   }
-  if (argc > 4) {
-    parameters.swarmSize = static_cast<int>(std::strtol(argv[4], nullptr, 10));
+  if (args.size() > argSwarmSize) {
+    parameters.swarmSize = std::stoi(args.at(argSwarmSize));
   }
-  if (argc > 5) {
-    parameters.inertiaWeight = std::strtod(argv[5], nullptr);
+  if (args.size() > argInertiaWeight) {
+    parameters.inertiaWeight = std::stod(args.at(argInertiaWeight));
   }
-  if (argc > 6) {
-    parameters.cognitiveWeight = std::strtod(argv[6], nullptr);
+  if (args.size() > argCognitiveWeight) {
+    parameters.cognitiveWeight = std::stod(args.at(argCognitiveWeight));
   }
-  if (argc > 7) {
-    parameters.socialWeight = std::strtod(argv[7], nullptr);
+  if (args.size() > argSocialWeight) {
+    parameters.socialWeight = std::stod(args.at(argSocialWeight));
   }
-  if (argc > 8) {
-    parameters.tolerance = std::strtod(argv[8], nullptr);
+  if (args.size() > argTolerance) {
+    parameters.tolerance = std::stod(args.at(argTolerance));
   }
-  if (argc > 9) {
-    parameters.convergenceWindow =
-        static_cast<int>(std::strtol(argv[9], nullptr, 10));
+  if (args.size() > argConvergenceWindow) {
+    parameters.convergenceWindow = std::stoi(args.at(argConvergenceWindow));
   }
-  if (argc > 10) {
-    parameters.initialPositionMin = std::strtod(argv[10], nullptr);
+  if (args.size() > argInitialPositionMin) {
+    parameters.initialPositionMin = std::stod(args.at(argInitialPositionMin));
   }
-  if (argc > 11) {
-    parameters.initialPositionMax = std::strtod(argv[11], nullptr);
+  if (args.size() > argInitialPositionMax) {
+    parameters.initialPositionMax = std::stod(args.at(argInitialPositionMax));
+  }
+  if (args.size() > argSelectedFunction) {
+    selectedFunctionName = args.at(argSelectedFunction);
   }
 
-  if (parameters.dimension <= 0 || parameters.dimension % 4 != 0) {
-    std::cout << "dimension musi byc dodatnia wielokrotnoscia 4\n";
+  TestFunction selectedFunction = TestFunction::Woods;
+  if (selectedFunctionName == "woods") {
+    selectedFunction = TestFunction::Woods;
+  } else if (selectedFunctionName == "powell") {
+    selectedFunction = TestFunction::Powell;
+  } else {
+    std::cout << "Nieznana funkcja testowa: " << selectedFunctionName << ". Dozwolone wartosci: woods, powell\n";
     return 1;
   }
+
   if (parameters.swarmSize <= 0) {
     std::cout << "swarmSize musi byc > 0\n";
     return 1;
@@ -82,12 +124,33 @@ int main(int argc, char *argv[]) {
     return 1;
   }
   if (parameters.initialPositionMin >= parameters.initialPositionMax) {
-    std::cout << "initialPositionMin musi byc mniejsze od "
-                 "initialPositionMax\n";
+    std::cout << "initialPositionMin musi byc mniejsze od initialPositionMax\n";
     return 1;
   }
 
-  Result result = runSequentialPso(woods, woodsInitialPosition, parameters);
+  FitnessFunction fitness = nullptr;
+  InitialPositionFunction initialPosition = nullptr;
+
+  switch (selectedFunction) {
+  case TestFunction::Woods:
+    if (parameters.dimension <= 0 || parameters.dimension % 4 != 0) {
+      std::cout << "Dla funkcji woods dimension musi byc dodatnia wielokrotnoscia 4\n";
+      return 1;
+    }
+    fitness = woods;
+    initialPosition = woodsInitialPosition;
+    break;
+  case TestFunction::Powell:
+    if (parameters.dimension <= 0 || parameters.dimension % 4 != 0) {
+      std::cout << "Dla funkcji powell dimension musi byc dodatnia wielokrotnoscia 4\n";
+      return 1;
+    }
+    fitness = powell;
+    initialPosition = powellInitialPosition;
+    break;
+  }
+
+  Result result = runSequentialPso(fitness, initialPosition, parameters);
 
   std::cout << "bestFitness = " << result.bestFitness << '\n';
   std::cout << "residual = " << std::sqrt(result.bestFitness) << '\n';
