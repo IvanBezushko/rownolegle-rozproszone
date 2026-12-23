@@ -36,20 +36,22 @@ Przykład z pełną listą argumentów:
 ```bash
 ./pso_main 4 10000 42 20 0.5 2.0 2.0 1e-8 50 -0.5 0.5 woods
 ```
-Parametry wywołania
-Pozycja	Parametr	Typ	Wartość domyślna	Warunek
-1	`dimension`	`int`	`4`
-2	`maxIterations`	`long long`	`10000`	`> 0`
-3	`seed`	`uint64_t`	`42`	—
-4	`swarmSize`	`int`	`20`	`> 0`
-5	`inertiaWeight`	`double`	`0.5`	—
-6	`cognitiveWeight`	`double`	`2.0`	—
-7	`socialWeight`	`double`	`2.0`	—
-8	`tolerance`	`double`	`1e-8`	`>= 0.0`
-9	`convergenceWindow`	`int`	`50`	`> 0`
-10	`initialPositionMin`	`double`	`-0.5`	`< initialPositionMax`
-11	`initialPositionMax`	`double`	`0.5`	`> initialPositionMin`
-12	`selectedFunction`	`string`	`woods` `woods|powell`
+## Parametry wywołania
+
+| Pozycja | Parametr | Typ | Wartość domyślna | Warunek |
+| --- | --- | --- | --- | --- |
+| 1 | `dimension` | `int` | `4` | dodatnia wielokrotność 4 (`> 0` i `% 4 == 0`) |
+| 2 | `maxIterations` | `long long` | `10000` | `> 0` |
+| 3 | `seed` | `uint64_t` | `42` | — |
+| 4 | `swarmSize` | `int` | `20` | `> 0` |
+| 5 | `inertiaWeight` | `double` | `0.5` | — |
+| 6 | `cognitiveWeight` | `double` | `2.0` | — |
+| 7 | `socialWeight` | `double` | `2.0` | — |
+| 8 | `tolerance` | `double` | `1e-8` | `>= 0.0` |
+| 9 | `convergenceWindow` | `int` | `50` | `> 0` |
+| 10 | `initialPositionMin` | `double` | `-0.5` | `< initialPositionMax` |
+| 11 | `initialPositionMax` | `double` | `0.5` | `> initialPositionMin` |
+| 12 | `selectedFunction` | `string` | `woods` | `woods`, `powell` |
 
 Wyjście
 Program wypisuje wynik dla funkcji testowej:

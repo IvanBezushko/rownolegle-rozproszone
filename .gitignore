@@ -37,3 +37,7 @@ _minted/
 pso_main
 *.o
 
+.clang-format
+.clang-tidy
+compile_command.json
+pso_main.exe
