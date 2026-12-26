@@ -1,3 +1,4 @@
+#include <chrono>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -150,9 +151,13 @@ int main(int argc, char *argv[]) {
     break;
   }
 
+  const auto start = std::chrono::steady_clock::now();
   Result result = runSequentialPso(fitness, initialPosition, parameters);
+  const std::chrono::duration<double> elapsed = std::chrono::steady_clock::now() - start;
 
   std::cout << "bestFitness = " << result.bestFitness << '\n';
   std::cout << "residual = " << std::sqrt(result.bestFitness) << '\n';
+  std::cout << "iterations = " << result.iterations << '\n';
+  std::cout << "time = " << elapsed.count() << '\n';
   return 0;
 }
