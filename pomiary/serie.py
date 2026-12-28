@@ -37,11 +37,11 @@ def run(series, func, n, swarm=240, iters=12000, tol=0, flags="-O2", rep=1):
     print(series, func, n, swarm, iters, flags, rep, out["time"], flush=True)
 
 
-# A: glowna seria (stala liczba iteracji)
+# A: glowna seria (kryterium Cauchy'ego wlaczone, limit 12000 iteracji)
 for rep in range(1, 6):
     for f in FUNCS:
-        for n in (1000, 4000, 10000):
-            run("glowna", f, n, rep=rep)
+        for n in (1000, 2000, 4000):
+            run("glowna", f, n, tol=1e-8, rep=rep)
 # B: czas w funkcji n
 for rep in range(1, 4):
     for f in FUNCS:
@@ -57,11 +57,10 @@ for rep in range(1, 4):
     for f in FUNCS:
         for flags in ("-O0", "-O1", "-O2", "-O3", "-O3 -march=native"):
             run("flagi", f, 1000, iters=1200, flags=flags, rep=rep)
-# E: kryterium Cauchy'ego
-for rep in range(1, 4):
-    for f in FUNCS:
-        for n in (4, 40, 100, 1000, 4000, 10000):
-            run("cauchy", f, n, tol=1e-8, rep=rep)
+# E: kryterium Cauchy'ego dla malych n (duze n sa w serii glownej)
+for f in FUNCS:
+    for n in (4, 40, 100):
+        run("cauchy", f, n, tol=1e-8)
 # F: jakosc rozwiazania w funkcji liczby iteracji
 for f in FUNCS:
     for n in (4, 40, 1000):
