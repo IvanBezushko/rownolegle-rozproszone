@@ -14,12 +14,21 @@ HEADERS = solutions/pso_seq.h \
           helpers/pcg/pcg_extras.hpp \
           helpers/pcg/pcg_uint128.hpp
 
+THREADS_SRCS = main_threads.cpp \
+               solutions/pso_threads.cpp \
+               helpers/woods.cpp \
+               helpers/powell.cpp
+
 .PHONY: all clean
 
-all: $(TARGET)
+all: $(TARGET) pso_threads
 
 $(TARGET): $(SRCS) $(HEADERS)
 	$(CXX) $(CXXFLAGS) $(SRCS) -o $(TARGET)
 
+# liczba watkow: OMP_NUM_THREADS
+pso_threads: $(THREADS_SRCS) $(HEADERS)
+	$(CXX) $(CXXFLAGS) -pthread $(THREADS_SRCS) -o pso_threads
+
 clean:
-	rm -f $(TARGET)
+	rm -f $(TARGET) pso_threads
