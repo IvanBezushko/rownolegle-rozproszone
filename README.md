@@ -26,7 +26,7 @@ Nagłówki (`pcg_random.hpp`, `pcg_extras.hpp`, `pcg_uint128.hpp`) pochodzą z r
 Budowanie i uruchomienie
 ```bash
 make
-./pso_main [dimension] [maxIterations] [seed] [swarmSize] [inertiaWeight] [cognitiveWeight] [socialWeight] [tolerance] [convergenceWindow] [initialPositionMin] [initialPositionMax] [selectedFunction] 
+./pso_main [dimension] [maxIterations] [seed] [swarmSize] [inertiaWeight] [cognitiveWeight] [socialWeight] [tolerance] [convergenceWindow] [initialPositionMin] [initialPositionMax] [selectedFunction] [maxVelocity] 
 ```
 Przykład:
 ```bash
@@ -34,7 +34,7 @@ Przykład:
 ```
 Przykład z pełną listą argumentów:
 ```bash
-./pso_main 4 10000 42 20 0.5 2.0 2.0 1e-8 50 -0.5 0.5 woods
+./pso_main 4 10000 42 20 0.5 2.0 2.0 1e-8 50 -0.5 0.5 woods 0.1
 ```
 ## Parametry wywołania
 
@@ -52,6 +52,7 @@ Przykład z pełną listą argumentów:
 | 10 | `initialPositionMin` | `double` | `-0.5` | `< initialPositionMax` |
 | 11 | `initialPositionMax` | `double` | `0.5` | `> initialPositionMin` |
 | 12 | `selectedFunction` | `string` | `woods` | `woods`, `powell` |
+| 13 | `maxVelocity` | `double` | `0.1` | `> 0` |
 
 Wyjście
 Program wypisuje wynik dla funkcji testowej:

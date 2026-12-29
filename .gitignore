@@ -35,6 +35,7 @@ _minted/
 .idea/
 .vs/
 pso_main
+pso_threads
 *.o
 
 .clang-format

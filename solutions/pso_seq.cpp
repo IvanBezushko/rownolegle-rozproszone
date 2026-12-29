@@ -1,6 +1,7 @@
 #include "pso_seq.h"
 #include "pcg_random.hpp"
 
+#include <algorithm>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -75,26 +76,35 @@ static Swarm initializePopulation(FitnessFunction fitness, InitialPositionFuncti
 
 static void generateNewPopulation(Swarm &swarm, FitnessFunction fitness, const PsoParameters &parameters) {
   std::uniform_real_distribution<double> randomDistribution(0.0, 1.0);
+  const double maxVelocity = parameters.maxVelocity;
+  const int swarmSize = parameters.swarmSize;
+  const int dimension = parameters.dimension;
 
-  for (int i = 0; i < parameters.swarmSize; i++) {
+  const auto &globalBest = swarm.globalBestPosition;
+
+  for (int i = 0; i < swarmSize; ++i) {
     pcg64 &particleRng = swarm.rngs.at(i);
-    const double randomCognitive = randomDistribution(particleRng);
-    const double randomSocial = randomDistribution(particleRng);
 
-    for (int j = 0; j < parameters.dimension; j++) {
-      double &velocity = swarm.velocities.at(i).at(j);
-      const double position = swarm.positions.at(i).at(j);
-      const double personalBest = swarm.personalBestPositions.at(i).at(j);
-      const double globalBest = swarm.globalBestPosition.at(j);
+    auto &velocities = swarm.velocities.at(i);
+    auto &positions = swarm.positions.at(i);
+    const auto &personalBest = swarm.personalBestPositions.at(i);
 
-      velocity = calculateVelocity(velocity, parameters, randomCognitive, personalBest, position, randomSocial, globalBest);
+    for (int j = 0; j < dimension; ++j) {
+      const double randomCognitive = randomDistribution(particleRng);
+      const double randomSocial = randomDistribution(particleRng);
 
-      swarm.positions.at(i).at(j) = position + velocity;
+      double &velocity = velocities.at(j);
+      double &position = positions.at(j);
+      velocity =
+          std::clamp(calculateVelocity(velocity, parameters, randomCognitive, personalBest.at(j), position, randomSocial, globalBest.at(j)),
+                     -maxVelocity,
+                     maxVelocity);
+      position += velocity;
     }
 
-    const double newFitness = fitness(swarm.positions.at(i));
+    const double newFitness = fitness(positions);
     if (newFitness < swarm.personalBestFitness.at(i)) {
-      swarm.personalBestPositions.at(i) = swarm.positions.at(i);
+      swarm.personalBestPositions.at(i) = positions;
       swarm.personalBestFitness.at(i) = newFitness;
     }
   }

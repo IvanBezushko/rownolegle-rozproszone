@@ -3,8 +3,12 @@
 #include <cstddef>
 
 double woods(const std::vector<double> &position) {
-  (void)position;
   double sum = 0.0;
+  for (std::size_t i = 0; i + 3 < position.size(); i += 4) {
+    const double a = position[i], b = position[i + 1], c = position[i + 2], d = position[i + 3];
+    sum += 100 * (b - a * a) * (b - a * a) + (1 - a) * (1 - a) + 90 * (d - c * c) * (d - c * c) + (1 - c) * (1 - c) +
+           10 * (b + d - 2) * (b + d - 2) + 0.1 * (b - d) * (b - d);
+  }
   return sum;
 }
 

@@ -1,3 +1,4 @@
+#include <chrono>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -21,6 +22,7 @@ constexpr std::size_t argConvergenceWindow = 9;
 constexpr std::size_t argInitialPositionMin = 10;
 constexpr std::size_t argInitialPositionMax = 11;
 constexpr std::size_t argSelectedFunction = 12;
+constexpr std::size_t argMaxVelocity = 13;
 
 enum class TestFunction : std::uint8_t {
   Woods,
@@ -40,6 +42,7 @@ int main(int argc, char *argv[]) {
   constexpr int defaultConvergenceWindow = 50;
   constexpr double defaultInitialPositionMin = -0.5;
   constexpr double defaultInitialPositionMax = 0.5;
+  constexpr double defaultMaxVelocity = 0.1;
   const std::string defaultSelectedFunction = "woods";
 
   PsoParameters parameters{
@@ -54,6 +57,7 @@ int main(int argc, char *argv[]) {
       defaultConvergenceWindow,
       defaultInitialPositionMin,
       defaultInitialPositionMax,
+      defaultMaxVelocity,
   };
 
   std::string selectedFunctionName = defaultSelectedFunction;
@@ -96,6 +100,9 @@ int main(int argc, char *argv[]) {
   if (args.size() > argSelectedFunction) {
     selectedFunctionName = args.at(argSelectedFunction);
   }
+  if (args.size() > argMaxVelocity) {
+    parameters.maxVelocity = std::stod(args.at(argMaxVelocity));
+  }
 
   TestFunction selectedFunction = TestFunction::Woods;
   if (selectedFunctionName == "woods") {
@@ -127,6 +134,10 @@ int main(int argc, char *argv[]) {
     std::cout << "initialPositionMin musi byc mniejsze od initialPositionMax\n";
     return 1;
   }
+  if (parameters.maxVelocity <= 0.0) {
+    std::cout << "maxVelocity musi byc > 0\n";
+    return 1;
+  }
 
   FitnessFunction fitness = nullptr;
   InitialPositionFunction initialPosition = nullptr;
@@ -150,9 +161,13 @@ int main(int argc, char *argv[]) {
     break;
   }
 
+  const auto start = std::chrono::steady_clock::now();
   Result result = runSequentialPso(fitness, initialPosition, parameters);
+  const std::chrono::duration<double> elapsed = std::chrono::steady_clock::now() - start;
 
   std::cout << "bestFitness = " << result.bestFitness << '\n';
   std::cout << "residual = " << std::sqrt(result.bestFitness) << '\n';
+  std::cout << "iterations = " << result.iterations << '\n';
+  std::cout << "time = " << elapsed.count() << '\n';
   return 0;
 }

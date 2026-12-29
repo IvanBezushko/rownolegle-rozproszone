@@ -29,13 +29,20 @@
 \newcommand{\secondAuthor}{Dmytro Dzhusov, <nr. indeksu>}
 \newcommand{\thirdAuthor}{Filip Patuła, <nr. indeksu>}
 \newcommand{\fourthAuthor}{Mykola Pozniak, <nr. indeksu>}
-\newcommand{\dataRaportu}{<data>}
+\newcommand{\dataRaportu}{29.12.2026}
 
 \title{\textbf{Programowanie równoległe i rozproszone}\\[0.4cm]
 \Large Projekt -- Etap I\\[0.2cm]
 \large Optymalizacja globalna -- algorytm roju cząstek (PSO)}
 \author{\firstAuthor\\\secondAuthor\\\thirdAuthor\\\fourthAuthor}
 \date{\dataRaportu}
+
+\usepackage{colortbl,multirow}
+\definecolor{tabglowa}{HTML}{1F4E79}
+\definecolor{tabsekw}{HTML}{D6E4F0}
+\definecolor{tabpopr}{HTML}{E2F0D9}
+\definecolor{tabrown}{HTML}{FCE4D6}
+\definecolor{tabpas}{HTML}{F2F2F2}
 
 \begin{document}
 \maketitle
@@ -49,7 +56,7 @@ Celem pierwszej części projektu jest implementacja algorytmu roju cząstek (an
 \subsection{Zakres wykonanych prac}
 \begin{itemize}
   \item Implementacja sekwencyjnej wersji PSO;
-  \item Implementacja równoległa z użyciem <narzędzie 1>;
+  \item Implementacja równoległa z użyciem wątków POSIX (\texttt{pthread});
   \item Implementacja równoległa z użyciem <narzędzie 2>;
   \item Testy poprawności i pomiary czasu;
   \item Analiza przyspieszenia i skalowalności.
@@ -59,32 +66,47 @@ Celem pierwszej części projektu jest implementacja algorytmu roju cząstek (an
 \subsection{Funkcje testowe}
 W projekcie wykorzystano dwie funkcje wskazane w dodatku do zadania:
 \begin{enumerate}
-  \item \textbf{Funkcja 1 -- [nazwa]:}
+  \item \textbf{Funkcja 1 -- Woods:}
   \[
-    f_1(\ldots)=\ldots
+  \begin{aligned}
+    f_1(x)=\sum_{i=1}^{n/4}\big[&100(x_{4i-2}-x_{4i-3}^2)^2+(1-x_{4i-3})^2+90(x_{4i}-x_{4i-1}^2)^2\\
+    &+(1-x_{4i-1})^2+10(x_{4i-2}+x_{4i}-2)^2+0{,}1(x_{4i-2}-x_{4i})^2\big],
+  \end{aligned}
   \]
-  \item \textbf{Funkcja 2 -- [nazwa]:}
+  $x^{(0)}=(-3,-1,-3,-1,\ldots)$, minimum $f_1=0$ w $x=(1,\ldots,1)$.
+  \item \textbf{Funkcja 2 -- Powell (singular):}
   \[
-    f_2(\ldots)=\ldots
+  \begin{aligned}
+    f_2(x)=\sum_{i=1}^{n/4}\big[&(x_{4i-3}+10x_{4i-2})^2+5(x_{4i-1}-x_{4i})^2\\
+    &+(x_{4i-2}-2x_{4i-1})^4+10(x_{4i-3}-x_{4i})^4\big],
+  \end{aligned}
   \]
+  $x^{(0)}=(3,-1,0,1,\ldots)$, minimum $f_2=0$ w $x=(0,\ldots,0)$.
 \end{enumerate}
 
 \subsection{Parametry algorytmu}
 \begin{table}[H]
 \centering
 \caption{Parametry algorytmu PSO}
-\begin{tabular}{p{5cm} p{10cm}}
-\toprule
-\textbf{Parametr} & \textbf{Wartość / opis}\\
-\midrule
-Liczba cząstek & [wartość]\\
-Wymiar problemu & [wartość]\\
-Współczynnik bezwładności $\omega$ & [wartość]\\
-Współczynniki $c_1$, $c_2$ & [wartości]\\
-Maksymalna liczba iteracji & [wartość]\\
-Kryterium zakończenia & [opis, w tym kryterium zbieżności]\\
-Zakres pozycji i prędkości & [zakresy]\\
-\bottomrule
+\renewcommand{\arraystretch}{1.3}
+\begin{tabular}{|p{5cm}|p{9.5cm}|}
+\hline
+\multicolumn{1}{|c|}{\cellcolor{tabglowa}\color{white}\textbf{Parametr}} & \multicolumn{1}{|c|}{\cellcolor{tabglowa}\color{white}\textbf{Wartość / opis}}\\
+\hline
+Liczba cząstek & 240 (w serii dodatkowej 30--480)\\
+\hline
+\rowcolor{tabpas} Wymiar problemu & 500, 1000, 2000 (w seriach dodatkowych 4--10000)\\
+\hline
+Współczynnik bezwładności $\omega$ & 0{,}5\\
+\hline
+\rowcolor{tabpas} Współczynniki $c_1$, $c_2$ & 2{,}0; 2{,}0\\
+\hline
+Maksymalna liczba iteracji & 12000\\
+\hline
+\rowcolor{tabpas} Kryterium zakończenia & Kryterium Cauchy'ego, tol $=10^{-8}$, okno 50, limit 12000 iteracji. Serie dodatkowe (czas w funkcji $n$, cząstek i flag): stała liczba iteracji (tol $=0$)\\
+\hline
+Zakres pozycji i prędkości & Pozycje początkowe z $[-0{,}5;0{,}5]$ (pierwsza cząstka: $x^{(0)}$), prędkości początkowe 0; w trakcie obliczeń prędkość każdej współrzędnej ograniczona do $[-0{,}1;0{,}1]$, pozycje bez ograniczeń\\
+\hline
 \end{tabular}
 \end{table}
 
@@ -110,9 +132,10 @@ gdzie $x_i$ oznacza pozycję cząstki, $v_i$ jej prędkość, $\omega$ współcz
 
 Każda cząstka zapamiętuje najlepszą pozycję, w której dotychczas się znajdowała. Jest ona oznaczana jako ($p_i$). Jeżeli w kolejnej iteracji cząstka znajdzie lepsze rozwiązanie, jej najlepsza pozycja zostaje zaktualizowana. Podobnie aktualizowana jest najlepsza pozycja całego roju ($g$), czyli najlepsze rozwiązanie znalezione przez dowolną cząstkę.
 
-W przypadku przekroczenia dopuszczalnego zakresu dziedziny pozycja cząstki jest ograniczana do ustalonych granic. Dzięki temu algorytm nie sprawdza punktów spoza obszaru poszukiwań.
+Liczby $r_1,r_2$ losowane są niezależnie dla każdej cząstki i każdego wymiaru z przedziału $[0,1)$.
+Każda współrzędna prędkości jest ograniczana do $[-0{,}1;0{,}1]$. Pozycje nie są ograniczane (zadanie bez ograniczeń).
 
-Algorytm kończy działanie po osiągnięciu maksymalnej liczby iteracji lub spełnieniu przyjętego kryterium zbieżności. W naszym przypadku wykorzystujemy kryterium \textbf{TODO: DODAĆ NASZ KRYTERIUM}
+Algorytm kończy działanie po osiągnięciu maksymalnej liczby iteracji lub spełnieniu przyjętego kryterium zbieżności. W naszym przypadku wykorzystujemy kryterium Cauchy'ego: obliczenia kończą się, gdy $\|g^{(t)}-g^{(t-1)}\|_2<10^{-8}$ przez 50 kolejnych iteracji.
 
 \subsection{Schemat algorytmu}
 \begin{figure}[H]
@@ -138,27 +161,64 @@ TODO
 
 
 \subsection{Weryfikacja poprawności}
-TODO
+Obie funkcje mają minimum równe 0, więc jako miarę błędu program wypisuje residuum $\sqrt{f_{best}}$.
+Dla $n=4$ algorytm osiąga $f_{best}$ równe $2{,}04\cdot 10^{-12}$ (Woods) i $2{,}01\cdot 10^{-10}$ (Powell), co potwierdza
+poprawność implementacji na małym zadaniu. Dla dużych $n$ rozwiązanie jest wciąż daleko od minimum
+(Woods, $n=2000$: $f_{best}=$$3433$), więc nie należy go traktować jako przybliżenia minimum.
+Powtórzenia z tym samym ziarnem dają identyczne $f_{best}$.
 
 \section{Implementacje równoległe}
 % Skopiować podsekcję dla każdego narzędzia wykorzystanego w Etapie I.
-\subsection{Narzędzie 1: [nazwa]}
+\subsection{Narzędzie 1: wątki POSIX}
 \subsubsection{Podział pracy}
-TODO: Opisać, jak podzielono cząstki lub obliczenia pomiędzy wątki/procesy.
+Rój dzielony jest na $p$ ciągłych zakresów cząstek o równej wielkości (240 dzieli się przez 1, 2, 3, 4 i 6).
+Wątki tworzone są raz, przed pętlą iteracji; wątek główny również liczy swój zakres. Każdy wątek aktualizuje
+prędkości, pozycje, wartości funkcji i najlepsze pozycje lokalne tylko swoich cząstek.
 \subsubsection{Synchronizacja i współdzielenie danych}
-TODO: Opisać aktualizację najlepszego rozwiązania globalnego, synchronizację i sposób unikania wyścigów danych.
+Każdą iterację wyznaczają dwie bariery (\texttt{pthread\_barrier\_t}): start i koniec obliczeń. Między nimi
+wątki piszą wyłącznie do danych własnych cząstek, a $g$ tylko czytają. Najlepsze rozwiązanie globalne
+i kryterium Cauchy'ego liczy wątek główny po barierze końcowej, więc blokady nie są potrzebne.
+Każda cząstka ma własny generator liczb losowych, a remisy w $g$ rozstrzyga niższy indeks, dlatego
+wynik i liczba iteracji są identyczne jak w wersji sekwencyjnej dla każdego $p$.
 \subsubsection{Implementacja}
 \begin{listing}[H]
-\caption{Fragment implementacji -- narzędzie 1}
-\label{lst:sequence-impl}
-\begin{minted}[linenos, breaklines]{c++}
-/* Nasz kod. */
+\caption{Fragment implementacji -- wątki}
+\label{lst:threads-impl}
+\begin{minted}[linenos, breaklines, fontsize=\small]{c++}
+static void computeRange(Shared &shared, int id) {
+  const long long size = shared.parameters->swarmSize;
+  generateNewPopulation(*shared.swarm,
+                        shared.fitness,
+                        *shared.parameters,
+                        static_cast<int>(size * id / shared.threads),
+                        static_cast<int>(size * (id + 1) / shared.threads));
+}
+
+static void *worker(void *raw) {
+  WorkerArg *arg = static_cast<WorkerArg *>(raw);
+  Shared &shared = *arg->shared;
+  while (true) {
+    pthread_barrier_wait(&shared.start);
+    if (shared.stop) {
+      break;
+    }
+    computeRange(shared, arg->id);
+    pthread_barrier_wait(&shared.done);
+  }
+  return nullptr;
+}
+
+// iteracja w watku glownym
+pthread_barrier_wait(&shared.start);
+computeRange(shared, 0);
+pthread_barrier_wait(&shared.done);
+
+updateGlobalBest(swarm, parameters);
 \end{minted}
 \end{listing}
-
-
 \subsubsection{Problemy i rozwiązania}
-[Opisać napotkane problemy i sposób ich rozwiązania.]
+Tworzenie wątków w każdej iteracji dawałoby narzut przy kilku tysiącach iteracji, dlatego zastosowano
+stałą pulę wątków i bariery. Zakończenie pętli sygnalizuje flaga odczytywana po barierze startowej.
 
 \subsection{Narzędzie 2: [nazwa]}
 \subsubsection{Podział pracy}
@@ -181,58 +241,214 @@ TODO
 \begin{table}[H]
 \centering
 \caption{Konfiguracja środowiska}
-\begin{tabular}{p{5cm}|p{10cm}}
-Procesor & [model]\\ \hline
-Liczba rdzeni fizycznych / wątków sprzętowych & [wartości]\\ \hline
-Pamięć RAM & [wartość]\\ \hline
-System operacyjny & [nazwa i wersja]\\ \hline
-Kompilator i wersja & [dane]\\ \hline
-Opcje kompilacji & [np. flagi optymalizacji]\\ \hline
-Język programowania & [język i wersja]\\ \hline
+\renewcommand{\arraystretch}{1.3}
+\begin{tabular}{|p{5cm}|p{9.5cm}|}
+\hline
+\multicolumn{1}{|c|}{\cellcolor{tabglowa}\color{white}\textbf{Element}} & \multicolumn{1}{|c|}{\cellcolor{tabglowa}\color{white}\textbf{Konfiguracja}}\\
+\hline
+Procesor & Intel Core i5-11400H, 2{,}70 GHz\\
+\hline
+\rowcolor{tabpas} Liczba rdzeni fizycznych / wątków sprzętowych & 6 / 12\\
+\hline
+Pamięć RAM & 15{,}7 GB (maszyna wirtualna Dockera: ok. 7{,}6 GiB)\\
+\hline
+\rowcolor{tabpas} System operacyjny & Windows 11 Home; pomiary w kontenerze Debian 13 (WSL2, Docker 29.8.2)\\
+\hline
+Kompilator i wersja & g++ 14.4.0\\
+\hline
+\rowcolor{tabpas} Opcje kompilacji & \texttt{-std=c++17 -O2}\\
+\hline
+Język programowania & C++17\\
+\hline
 \end{tabular}
 \end{table}
 
 \subsection{Plan eksperymentów}
-Testy przeprowadzono dla obu funkcji i różnych rozmiarów problemu. Rozmiar danych dobrano tak, aby wykonanie wersji sekwencyjnej trwało około 2 minut, zgodnie z wymaganiami projektu. Pomiary wykonano dla różnych dostępnych liczb rdzeni/wątków, np. $p\in\{1,2,4,8\}$. Każdy pomiar powtórzono [liczba] razy.
+Testy przeprowadzono dla obu funkcji i różnych rozmiarów problemu. Dla $n=2000$ i 12000 iteracji
+obliczenia sekwencyjne trwają ok. 98 s (limit z zasad: 2 minuty). Seria główna: 5 powtórzeń,
+serie dodatkowe: 3 powtórzenia (kryterium dla małych $n$ i jakość rozwiązania: 1 uruchomienie); podawana jest mediana.
+W serii sekwencyjnej proces był przypięty do jednego procesora wirtualnego (\texttt{--cpuset-cpus=2}).
+Wersję na wątkach zmierzono dla $p\in\{1,2,3,4,6\}$ (6 rdzeni fizycznych, po jednym procesorze wirtualnym
+na rdzeń: \texttt{--cpuset-cpus=0,2,4,6,8,10}); wersję sekwencyjną powtórzono w tej samej serii.
+Każdy pomiar w serii przyspieszeń powtórzono 3 razy.
 
 \subsection{Pomiar czasu}
-TODO: Opisać użyty mechanizm pomiaru czasu oraz wskazać, czy pomiar obejmuje inicjalizację, obliczenia, synchronizację i komunikację.
+Czas mierzony jest w programie zegarem \texttt{std::chrono::steady\_clock} wokół wywołania algorytmu.
+Obejmuje inicjalizację roju i obliczenia, nie obejmuje parsowania argumentów ani wypisywania wyników.
+Kontrolnie zmierzono też czas całego procesu z zewnątrz: różnica wynosi kilka milisekund.
+W wersjach równoległych pomiar powinien obejmować także tworzenie wątków/procesów i synchronizację.
 
 \section{Wyniki}
+Celem optymalizacji jest, aby wektory pozycji cząstek zbiegały do minimum funkcji, w którym jej wartość
+wynosi 0 (dla funkcji Woods w punkcie $(1,\ldots,1)$, dla funkcji Powella w punkcie $(0,\ldots,0)$).
+Dlatego obok czasów podano $f_{best}$ i residuum $\sqrt{f_{best}}$: im bliżej zera, tym lepsze rozwiązanie.
+
 \subsection{Wyniki dla funkcji 1}
 \begin{table}[H]
 \centering
-\caption{Czasy wykonania dla funkcji 1}
-\begin{tabular}{p{2.5cm}| p{2.5cm}| p{2.8cm}| p{2.8cm}| p{2.5cm}}
-Rozmiar problemu & Liczba rdzeni/wątków & Sekwencyjnie [s] & Równolegle [s] & Przyspieszenie\\ \hline
-a & 1 & a& a & a\\ \hline
-a & 1 & a& a & a\\ \hline
-a & 1 & a& a & a\\ \hline
-a & 1 & a& a & a\\ \hline
+\caption{Czasy wykonania dla funkcji Woods (kryterium Cauchy'ego, limit 12000 iteracji, 240 cząstek, mediana z 5 powtórzeń)}
+\renewcommand{\arraystretch}{1.3}
+\begin{tabular}{|r|c|r|c|r|r|}
+\hline
+\multicolumn{2}{|c|}{\cellcolor{tabglowa}\color{white}\textbf{Zadanie}} & \multicolumn{2}{c|}{\cellcolor{tabsekw}\textbf{Sekwencyjnie}} & \multicolumn{2}{c|}{\cellcolor{tabpopr}\textbf{Poprawność}}\\
+\hline
+\multicolumn{1}{|c|}{\cellcolor{tabglowa}\color{white}\textbf{$n$}} & \multicolumn{1}{|c|}{\cellcolor{tabglowa}\color{white}\textbf{$p$}} & \multicolumn{1}{c|}{\cellcolor{tabsekw}\textbf{$T$ [s]}} & \multicolumn{1}{c|}{\cellcolor{tabsekw}\textbf{min--max [s]}} & \multicolumn{1}{c|}{\cellcolor{tabpopr}\textbf{$f_{best}$}} & \multicolumn{1}{c|}{\cellcolor{tabpopr}\textbf{residuum}}\\
+\hline
+\textbf{500} & 1 & \textbf{23{,}820} & 23{,}506--24{,}471 & $443{,}5$ & $21{,}06$\\
+\hline
+\rowcolor{tabpas} \textbf{1000} & 1 & \textbf{48{,}004} & 46{,}681--50{,}428 & $1071$ & $32{,}73$\\
+\hline
+\textbf{2000} & 1 & \textbf{97{,}336} & 93{,}584--99{,}768 & $3433$ & $58{,}59$\\
+\hline
 \end{tabular}
 \end{table}
-\begin{figure}[H]
-\centering
-\includegraphics[width=0.85\textwidth]{img/function_1.png}
-\caption{Wyniki pomiarów dla funkcji 1}
-\end{figure}
-
 \subsection{Wyniki dla funkcji 2}
 \begin{table}[H]
 \centering
-\caption{Czasy wykonania dla funkcji 2}
-\begin{tabular}{p{2.5cm}| p{2.5cm}| p{2.8cm}| p{2.8cm} |p{2.5cm}}
-Rozmiar problemu & Liczba rdzeni/wątków & Sekwencyjnie [s] & Równolegle [s] & Przyspieszenie\\
-a & 1 & a& a & a\\ \hline
-a & 1 & a& a & a\\ \hline
-a & 1 & a& a & a\\ \hline
-a & 1 & a& a & a\\ \hline
+\caption{Czasy wykonania dla funkcji Powell (kryterium Cauchy'ego, limit 12000 iteracji, 240 cząstek, mediana z 5 powtórzeń)}
+\renewcommand{\arraystretch}{1.3}
+\begin{tabular}{|r|c|r|c|r|r|}
+\hline
+\multicolumn{2}{|c|}{\cellcolor{tabglowa}\color{white}\textbf{Zadanie}} & \multicolumn{2}{c|}{\cellcolor{tabsekw}\textbf{Sekwencyjnie}} & \multicolumn{2}{c|}{\cellcolor{tabpopr}\textbf{Poprawność}}\\
+\hline
+\multicolumn{1}{|c|}{\cellcolor{tabglowa}\color{white}\textbf{$n$}} & \multicolumn{1}{|c|}{\cellcolor{tabglowa}\color{white}\textbf{$p$}} & \multicolumn{1}{c|}{\cellcolor{tabsekw}\textbf{$T$ [s]}} & \multicolumn{1}{c|}{\cellcolor{tabsekw}\textbf{min--max [s]}} & \multicolumn{1}{c|}{\cellcolor{tabpopr}\textbf{$f_{best}$}} & \multicolumn{1}{c|}{\cellcolor{tabpopr}\textbf{residuum}}\\
+\hline
+\textbf{500} & 1 & \textbf{23{,}173} & 22{,}973--23{,}318 & $0{,}1289$ & $0{,}359$\\
+\hline
+\rowcolor{tabpas} \textbf{1000} & 1 & \textbf{48{,}176} & 47{,}101--50{,}751 & $0{,}8927$ & $0{,}9448$\\
+\hline
+\textbf{2000} & 1 & \textbf{97{,}902} & 96{,}772--101{,}786 & $7{,}241$ & $2{,}691$\\
+\hline
+\end{tabular}
+\end{table}
+\subsection{Czas w funkcji wymiaru problemu}
+\begin{table}[H]
+\centering
+\caption{Czas sekwencyjny dla 1200 iteracji (mediana z 3 powtórzeń)}
+\renewcommand{\arraystretch}{1.3}
+\begin{tabular}{|l|r|r|}
+\hline
+\cellcolor{tabglowa} & \multicolumn{2}{c|}{\cellcolor{tabglowa}\color{white}\textbf{Czas [s]}}\\
+\cline{2-3}
+\multirow{-2}{*}{\cellcolor{tabglowa}\color{white}\textbf{$n$}} & \multicolumn{1}{|c|}{\cellcolor{tabsekw}\textbf{Woods}} & \multicolumn{1}{|c|}{\cellcolor{tabrown}\textbf{Powell}}\\
+\hline
+100 & 0{,}440 & 0{,}422\\
+\hline
+\rowcolor{tabpas} 500 & 2{,}204 & 2{,}166\\
+\hline
+1000 & 4{,}613 & 4{,}287\\
+\hline
+\rowcolor{tabpas} 2000 & 9{,}614 & 9{,}121\\
+\hline
+4000 & 18{,}912 & 18{,}432\\
+\hline
+\rowcolor{tabpas} 7000 & 33{,}349 & 32{,}149\\
+\hline
+10000 & 47{,}943 & 46{,}754\\
+\hline
 \end{tabular}
 \end{table}
 \begin{figure}[H]
 \centering
-\includegraphics[width=0.85\textwidth]{img/function_2.png}
-\caption{Wyniki pomiarów dla funkcji 2}
+\includegraphics[width=0.8\textwidth]{img/czas_n.png}
+\caption{Czas w funkcji wymiaru problemu (skale logarytmiczne)}
+\end{figure}
+\subsection{Czas w funkcji liczby cząstek}
+\begin{table}[H]
+\centering
+\caption{$n=1000$, 1200 iteracji (mediana z 3 powtórzeń)}
+\renewcommand{\arraystretch}{1.3}
+\begin{tabular}{|l|r|r|}
+\hline
+\cellcolor{tabglowa} & \multicolumn{2}{c|}{\cellcolor{tabglowa}\color{white}\textbf{Czas [s]}}\\
+\cline{2-3}
+\multirow{-2}{*}{\cellcolor{tabglowa}\color{white}\textbf{Cząstki}} & \multicolumn{1}{|c|}{\cellcolor{tabsekw}\textbf{Woods}} & \multicolumn{1}{|c|}{\cellcolor{tabrown}\textbf{Powell}}\\
+\hline
+30 & 0{,}578 & 0{,}560\\
+\hline
+\rowcolor{tabpas} 60 & 1{,}188 & 1{,}171\\
+\hline
+120 & 2{,}390 & 2{,}431\\
+\hline
+\rowcolor{tabpas} 240 & 4{,}758 & 4{,}683\\
+\hline
+480 & 9{,}895 & 9{,}787\\
+\hline
+\end{tabular}
+\end{table}
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.8\textwidth]{img/czas_czastki.png}
+\caption{Czas w funkcji liczby cząstek}
+\end{figure}
+\subsection{Wpływ opcji kompilatora}
+\begin{table}[H]
+\centering
+\caption{$n=1000$, 1200 iteracji (mediana z 3 powtórzeń)}
+\renewcommand{\arraystretch}{1.3}
+\begin{tabular}{|l|r|r|}
+\hline
+\cellcolor{tabglowa} & \multicolumn{2}{c|}{\cellcolor{tabglowa}\color{white}\textbf{Czas [s]}}\\
+\cline{2-3}
+\multirow{-2}{*}{\cellcolor{tabglowa}\color{white}\textbf{Flagi}} & \multicolumn{1}{|c|}{\cellcolor{tabsekw}\textbf{Woods}} & \multicolumn{1}{|c|}{\cellcolor{tabrown}\textbf{Powell}}\\
+\hline
+\texttt{-O0} & 60{,}242 & 62{,}657\\
+\hline
+\rowcolor{tabpas} \texttt{-O1} & 4{,}825 & 4{,}870\\
+\hline
+\texttt{-O2} & 4{,}451 & 4{,}418\\
+\hline
+\rowcolor{tabpas} \texttt{-O3} & 4{,}350 & 4{,}466\\
+\hline
+\texttt{-O3 -march=native} & 4{,}911 & 5{,}093\\
+\hline
+\end{tabular}
+\end{table}
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.8\textwidth]{img/czas_flagi.png}
+\caption{Czas w zależności od opcji kompilatora}
+\end{figure}
+\subsection{Kryterium zbieżności Cauchy'ego}
+\begin{table}[H]
+\centering
+\caption{Zakończenie przez kryterium Cauchy'ego (tol $=10^{-8}$, okno 50, limit 12000 iteracji)}
+\renewcommand{\arraystretch}{1.3}
+\begin{tabular}{|c|r|r|r|r|r|}
+\hline
+\multicolumn{1}{|c|}{\cellcolor{tabglowa}\color{white}\textbf{Funkcja}} & \multicolumn{1}{|c|}{\cellcolor{tabglowa}\color{white}\textbf{$n$}} & \multicolumn{1}{|c|}{\cellcolor{tabglowa}\color{white}\textbf{Iteracje}} & \multicolumn{1}{|c|}{\cellcolor{tabglowa}\color{white}\textbf{Czas [s]}} & \multicolumn{1}{|c|}{\cellcolor{tabglowa}\color{white}\textbf{$f_{best}$}} & \multicolumn{1}{|c|}{\cellcolor{tabglowa}\color{white}\textbf{residuum}}\\
+\hline
+\cellcolor{tabsekw} & 4 & 11868 & 0{,}189 & $2{,}04\cdot 10^{-12}$ & $1{,}43\cdot 10^{-6}$\\
+\cline{2-6}
+\cellcolor{tabsekw} & 40 & 12000 & 1{,}792 & $22{,}53$ & $4{,}746$\\
+\cline{2-6}
+\cellcolor{tabsekw} & 100 & 12000 & 4{,}483 & $69{,}78$ & $8{,}353$\\
+\cline{2-6}
+\cellcolor{tabsekw} & 500 & 12000 & 23{,}820 & $443{,}5$ & $21{,}06$\\
+\cline{2-6}
+\cellcolor{tabsekw} & 1000 & 12000 & 48{,}004 & $1071$ & $32{,}73$\\
+\cline{2-6}
+\cellcolor{tabsekw}\multirow{-6}{*}{\textbf{Woods}} & 2000 & 12000 & 97{,}336 & $3433$ & $58{,}59$\\
+\hline\hline
+\cellcolor{tabrown} & 4 & 1395 & 0{,}023 & $2{,}01\cdot 10^{-10}$ & $1{,}42\cdot 10^{-5}$\\
+\cline{2-6}
+\cellcolor{tabrown} & 40 & 9681 & 1{,}497 & $1{,}99\cdot 10^{-5}$ & $4{,}46\cdot 10^{-3}$\\
+\cline{2-6}
+\cellcolor{tabrown} & 100 & 12000 & 4{,}494 & $6{,}52\cdot 10^{-4}$ & $0{,}02554$\\
+\cline{2-6}
+\cellcolor{tabrown} & 500 & 12000 & 23{,}173 & $0{,}1289$ & $0{,}359$\\
+\cline{2-6}
+\cellcolor{tabrown} & 1000 & 12000 & 48{,}176 & $0{,}8927$ & $0{,}9448$\\
+\cline{2-6}
+\cellcolor{tabrown}\multirow{-6}{*}{\textbf{Powell}} & 2000 & 12000 & 97{,}902 & $7{,}241$ & $2{,}691$\\
+\hline\hline
+\end{tabular}
+\end{table}
+\subsection{Jakość rozwiązania w funkcji liczby iteracji}
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.8\textwidth]{img/zbieznosc.png}
+\caption{Najlepsza wartość funkcji celu w funkcji liczby iteracji (240 cząstek)}
 \end{figure}
 
 \section{Analiza przyspieszenia i skalowalności}
@@ -243,19 +459,87 @@ S(n,p)=\frac{T(n,1)}{T(n,p)},
 gdzie $n$ oznacza rozmiar problemu, $p$ liczbę rdzeni/wątków, $T(n,1)$ czas wykonania dla jednego rdzenia/wątku, a $T(n,p)$ czas wykonania dla $p$ rdzeni/wątków.
 
 \subsection{Przykładowe obliczenie}
+Dla funkcji Woods, $n=2000$, $p=6$; jako $T(n,1)$ przyjęto czas wersji sekwencyjnej:
 \[
-T(n,1)=[\ldots]\ \mathrm{s},\qquad T(n,p)=[\ldots]\ \mathrm{s},
-\]
-\[
-S(n,p)=\frac{[\ldots]}{[\ldots]}=[\ldots].
+S(2000,6)=\frac{93{,}54}{26{,}41}=3{,}54.
 \]
 
+\subsection{Wyniki przyspieszenia}
+\begin{table}[H]
+\centering
+\caption{Czasy i przyspieszenie, funkcja Woods (mediana z 3 powtórzeń)}
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{|r|l|r|r|r|r|r|r|}
+\hline
+\rowcolor{tabsekw} $n$ & & sekw. & $p=1$ & $p=2$ & $p=3$ & $p=4$ & $p=6$\\
+\hline
+\textbf{500} & $T$ [s] & 23{,}21 & 21{,}89 & 12{,}81 & 9{,}21 & 7{,}99 & 7{,}50\\
+\cline{2-8}
+\rowcolor{tabpas} & $S(n,p)$ & --- & \textbf{1{,}06} & \textbf{1{,}81} & \textbf{2{,}52} & \textbf{2{,}91} & \textbf{3{,}09}\\
+\hline
+\textbf{1000} & $T$ [s] & 45{,}58 & 44{,}33 & 25{,}72 & 19{,}19 & 15{,}32 & 13{,}26\\
+\cline{2-8}
+\rowcolor{tabpas} & $S(n,p)$ & --- & \textbf{1{,}03} & \textbf{1{,}77} & \textbf{2{,}37} & \textbf{2{,}98} & \textbf{3{,}44}\\
+\hline
+\textbf{2000} & $T$ [s] & 93{,}54 & 90{,}11 & 50{,}47 & 36{,}74 & 31{,}39 & 26{,}41\\
+\cline{2-8}
+\rowcolor{tabpas} & $S(n,p)$ & --- & \textbf{1{,}04} & \textbf{1{,}85} & \textbf{2{,}55} & \textbf{2{,}98} & \textbf{3{,}54}\\
+\hline
+\end{tabular}
+\end{table}
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.75\textwidth]{img/S_woods.png}
+\caption{Przyspieszenie $S(n,p)$, funkcja Woods}
+\end{figure}
+\begin{table}[H]
+\centering
+\caption{Czasy i przyspieszenie, funkcja Powell (mediana z 3 powtórzeń)}
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{|r|l|r|r|r|r|r|r|}
+\hline
+\rowcolor{tabsekw} $n$ & & sekw. & $p=1$ & $p=2$ & $p=3$ & $p=4$ & $p=6$\\
+\hline
+\textbf{500} & $T$ [s] & 22{,}68 & 21{,}28 & 13{,}13 & 9{,}28 & 8{,}20 & 7{,}06\\
+\cline{2-8}
+\rowcolor{tabpas} & $S(n,p)$ & --- & \textbf{1{,}07} & \textbf{1{,}73} & \textbf{2{,}44} & \textbf{2{,}77} & \textbf{3{,}21}\\
+\hline
+\textbf{1000} & $T$ [s] & 45{,}73 & 43{,}76 & 25{,}03 & 18{,}75 & 15{,}22 & 12{,}81\\
+\cline{2-8}
+\rowcolor{tabpas} & $S(n,p)$ & --- & \textbf{1{,}05} & \textbf{1{,}83} & \textbf{2{,}44} & \textbf{3{,}00} & \textbf{3{,}57}\\
+\hline
+\textbf{2000} & $T$ [s] & 93{,}04 & 90{,}02 & 48{,}99 & 36{,}96 & 30{,}45 & 25{,}45\\
+\cline{2-8}
+\rowcolor{tabpas} & $S(n,p)$ & --- & \textbf{1{,}03} & \textbf{1{,}90} & \textbf{2{,}52} & \textbf{3{,}05} & \textbf{3{,}66}\\
+\hline
+\end{tabular}
+\end{table}
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.75\textwidth]{img/S_powell.png}
+\caption{Przyspieszenie $S(n,p)$, funkcja Powell}
+\end{figure}
 
 \subsection{Analiza wyników}
-TODO
+\begin{itemize}
+  \item Na 6 wątkach przyspieszenie wynosi od 3{,}09 do 3{,}66 i na ogół rośnie z $n$,
+  ale jest wyraźnie mniejsze od idealnego. Możliwe przyczyny (nie weryfikowano ich osobno) to niższe taktowanie
+  przy wielu obciążonych rdzeniach, przepustowość pamięci i praca w maszynie wirtualnej.
+  \item Dla $p=1$ czas wersji na wątkach jest zbliżony do sekwencyjnej ($S$ od 1{,}03 do 1{,}07).
+  \item We wszystkich pomiarach $f_{best}$ i liczba iteracji były identyczne jak w wersji sekwencyjnej.
+  \item Czas rośnie w przybliżeniu liniowo z $n$, liczbą cząstek i liczbą iteracji.
+  \item Kompilacja z \texttt{-O0} jest 14 razy wolniejsza niż \texttt{-O2}, natomiast \texttt{-O1}, \texttt{-O2}
+  i \texttt{-O3} różnią się o najwyżej 10\%. \texttt{-O3 -march=native} wydłuża czas i dla funkcji Woods zmienia $f_{best}$.
+  Wszystkie wersje kompilowano z \texttt{-O2}.
+  \item Dla $n=500$--$2000$ kryterium Cauchy'ego nie przerwało obliczeń przed limitem 12000 iteracji.
+\end{itemize}
 
 \section{Wnioski}
-TODO
+Zmierzono wersję sekwencyjną i wersję na wątkach dla obu funkcji; rozmiary do $n=2000$ mieszczą się w limicie 2 minut.
+Koszt obliczeń jest liniowy względem rozmiaru roju i wymiaru, a praca cząstek w iteracji jest niezależna,
+co daje podstawę do zrównoleglenia po cząstkach. Dla dużych $n$ przy 240 cząstkach i 12000 iteracji algorytm
+nie osiąga minimum, więc czasy opisują koszt obliczeń, a nie czas znalezienia rozwiązania.
+Wersja na wątkach daje takie same wyniki jak sekwencyjna i na 6 rdzeniach skraca czas około trzykrotnie lub więcej.
 
 \section{Bibliografia}
 \begin{enumerate}
