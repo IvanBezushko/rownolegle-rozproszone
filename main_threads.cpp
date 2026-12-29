@@ -25,6 +25,7 @@ constexpr std::size_t argConvergenceWindow = 9;
 constexpr std::size_t argInitialPositionMin = 10;
 constexpr std::size_t argInitialPositionMax = 11;
 constexpr std::size_t argSelectedFunction = 12;
+constexpr std::size_t argMaxVelocity = 13;
 
 enum class TestFunction : std::uint8_t {
   Woods,
@@ -44,6 +45,7 @@ int main(int argc, char *argv[]) {
   constexpr int defaultConvergenceWindow = 50;
   constexpr double defaultInitialPositionMin = -0.5;
   constexpr double defaultInitialPositionMax = 0.5;
+  constexpr double defaultMaxVelocity = 0.1;
   const std::string defaultSelectedFunction = "woods";
 
   PsoParameters parameters{
@@ -58,6 +60,7 @@ int main(int argc, char *argv[]) {
       defaultConvergenceWindow,
       defaultInitialPositionMin,
       defaultInitialPositionMax,
+      defaultMaxVelocity,
   };
 
   std::string selectedFunctionName = defaultSelectedFunction;
@@ -100,6 +103,9 @@ int main(int argc, char *argv[]) {
   if (args.size() > argSelectedFunction) {
     selectedFunctionName = args.at(argSelectedFunction);
   }
+  if (args.size() > argMaxVelocity) {
+    parameters.maxVelocity = std::stod(args.at(argMaxVelocity));
+  }
 
   TestFunction selectedFunction = TestFunction::Woods;
   if (selectedFunctionName == "woods") {
@@ -129,6 +135,10 @@ int main(int argc, char *argv[]) {
   }
   if (parameters.initialPositionMin >= parameters.initialPositionMax) {
     std::cout << "initialPositionMin musi byc mniejsze od initialPositionMax\n";
+    return 1;
+  }
+  if (parameters.maxVelocity <= 0.0) {
+    std::cout << "maxVelocity musi byc > 0\n";
     return 1;
   }
 

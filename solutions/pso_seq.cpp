@@ -1,6 +1,7 @@
 #include "pso_seq.h"
 #include "pcg_random.hpp"
 
+#include <algorithm>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -74,35 +75,36 @@ static Swarm initializePopulation(FitnessFunction fitness, InitialPositionFuncti
 }
 
 static void generateNewPopulation(Swarm &swarm, FitnessFunction fitness, const PsoParameters &parameters) {
-  // r1, r2 losowane osobno dla kazdego wymiaru (po 32 bity z jednego losowania), predkosc ograniczona do +-maxVelocity.
-  constexpr double maxVelocity = 0.1;
-  constexpr double scale = 1.0 / 4294967296.0; // 2^-32
+  std::uniform_real_distribution<double> randomDistribution(0.0, 1.0);
+  const double maxVelocity = parameters.maxVelocity;
+  const int swarmSize = parameters.swarmSize;
+  const int dimension = parameters.dimension;
 
-  for (int i = 0; i < parameters.swarmSize; i++) {
+  const auto &globalBest = swarm.globalBestPosition;
+
+  for (int i = 0; i < swarmSize; ++i) {
     pcg64 &particleRng = swarm.rngs.at(i);
 
-    for (int j = 0; j < parameters.dimension; j++) {
-      const std::uint64_t randomBits = particleRng();
-      const double randomCognitive = static_cast<double>(randomBits & 0xFFFFFFFFULL) * scale;
-      const double randomSocial = static_cast<double>(randomBits >> 32U) * scale;
-      double &velocity = swarm.velocities.at(i).at(j);
-      const double position = swarm.positions.at(i).at(j);
-      const double personalBest = swarm.personalBestPositions.at(i).at(j);
-      const double globalBest = swarm.globalBestPosition.at(j);
+    auto &velocities = swarm.velocities.at(i);
+    auto &positions = swarm.positions.at(i);
+    const auto &personalBest = swarm.personalBestPositions.at(i);
 
-      velocity = calculateVelocity(velocity, parameters, randomCognitive, personalBest, position, randomSocial, globalBest);
-      if (velocity > maxVelocity) {
-        velocity = maxVelocity;
-      } else if (velocity < -maxVelocity) {
-        velocity = -maxVelocity;
-      }
+    for (int j = 0; j < dimension; ++j) {
+      const double randomCognitive = randomDistribution(particleRng);
+      const double randomSocial = randomDistribution(particleRng);
 
-      swarm.positions.at(i).at(j) = position + velocity;
+      double &velocity = velocities.at(j);
+      double &position = positions.at(j);
+      velocity =
+          std::clamp(calculateVelocity(velocity, parameters, randomCognitive, personalBest.at(j), position, randomSocial, globalBest.at(j)),
+                     -maxVelocity,
+                     maxVelocity);
+      position += velocity;
     }
 
-    const double newFitness = fitness(swarm.positions.at(i));
+    const double newFitness = fitness(positions);
     if (newFitness < swarm.personalBestFitness.at(i)) {
-      swarm.personalBestPositions.at(i) = swarm.positions.at(i);
+      swarm.personalBestPositions.at(i) = positions;
       swarm.personalBestFitness.at(i) = newFitness;
     }
   }

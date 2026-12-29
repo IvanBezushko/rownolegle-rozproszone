@@ -26,6 +26,7 @@ struct PsoParameters {
   int convergenceWindow;
   double initialPositionMin;
   double initialPositionMax;
+  double maxVelocity;
 };
 
 #endif
