@@ -5,6 +5,7 @@ from collections import defaultdict
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
+from matplotlib.ticker import AutoMinorLocator, FuncFormatter, LogLocator, NullFormatter
 
 DOC = "docs/etap_1/Etap_1.tex"
 IMG = "docs/etap_1/img"
@@ -50,6 +51,20 @@ def figure(name, caption):
             "}\n\\caption{" + caption + "}\n\\end{figure}\n")
 
 
+def grid():
+    ax = plt.gca()
+    ax.set_axisbelow(True)
+    ax.grid(True, which="major", alpha=0.45)
+    ax.grid(True, which="minor", alpha=0.18, linewidth=0.6)
+
+
+def log_axis(axis, subs=(1, 2, 5)):
+    axis.set_major_locator(LogLocator(base=10, subs=subs, numticks=100))
+    axis.set_major_formatter(FuncFormatter(lambda v, _: f"{v:g}".replace(".", ",")))
+    axis.set_minor_locator(LogLocator(base=10, subs=range(1, 10), numticks=100))
+    axis.set_minor_formatter(NullFormatter())
+
+
 def plot(name, series, key, values, xlabel, log=False):
     plt.figure(figsize=(7, 4.2))
     for f in NAMES:
@@ -57,12 +72,21 @@ def plot(name, series, key, values, xlabel, log=False):
         y = [statistics.median(a) for a in t]
         err = [[m - min(a) for m, a in zip(y, t)], [max(a) - m for m, a in zip(y, t)]]
         plt.errorbar(values, y, yerr=err, marker="o", capsize=3, label=NAMES[f])
+    ax = plt.gca()
     if log:
         plt.xscale("log")
         plt.yscale("log")
+        log_axis(ax.yaxis)
+        log_axis(ax.xaxis)
+        ax.set_xticks(values, [str(v) for v in values])
+    else:
+        ax.set_xticks(values)
+        ax.xaxis.set_minor_locator(AutoMinorLocator(2))
+        ax.yaxis.set_major_locator(plt.MultipleLocator(1))
+        ax.yaxis.set_minor_locator(AutoMinorLocator(4))
     plt.xlabel(xlabel)
     plt.ylabel("czas [s] (mediana, zakres min-max)")
-    plt.grid(True, which="both", alpha=0.4)
+    grid()
     plt.legend()
     plt.tight_layout()
     plt.savefig(f"{IMG}/{name}", dpi=160)
@@ -78,17 +102,22 @@ plot("czas_czastki.png", "czastki", "czastki", SW, "liczba cząstek")
 
 plt.figure(figsize=(7, 4.2))
 for i, f in enumerate(NAMES):
-    plt.bar([x + 0.4 * i - 0.2 for x in range(len(FLAGS))], [med("flagi", funkcja=f, flagi=g) for g in FLAGS],
-            0.4, label=NAMES[f])
+    values = [med("flagi", funkcja=f, flagi=g) for g in FLAGS]
+    bars = plt.bar([x + 0.4 * i - 0.2 for x in range(len(FLAGS))], values, 0.4, label=NAMES[f])
+    plt.bar_label(bars, labels=[f"{v:.2f}".replace(".", ",") for v in values], padding=2, fontsize=8)
 plt.xticks(range(len(FLAGS)), FLAGS)
 plt.yscale("log")
+plt.ylim(1, 120)
+log_axis(plt.gca().yaxis)
+grid()
+plt.gca().grid(False, axis="x", which="both")
 plt.ylabel("czas [s] (skala log.)")
 plt.legend()
 plt.tight_layout()
 plt.savefig(f"{IMG}/czas_flagi.png", dpi=160)
 plt.close()
 
-plt.figure(figsize=(7, 4.2))
+plt.figure(figsize=(7, 5.6))
 ITS = [1, 100, 500, 2000, 12000]
 for f, style in (("woods", "o-"), ("powell", "s--")):
     for n in (4, 40, 1000):
@@ -96,9 +125,17 @@ for f, style in (("woods", "o-"), ("powell", "s--")):
         plt.plot(ITS, y, style, label=f"{NAMES[f]}, n={n}")
 plt.xscale("log")
 plt.yscale("log")
+log_axis(plt.gca().xaxis)
+plt.gca().set_xticks([1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 12000],
+                     ["1", "2", "5", "10", "20", "50", "100", "200", "500", "1000", "2000", "5000", "12000"])
+plt.xticks(fontsize=8)
+plt.gca().yaxis.set_major_locator(LogLocator(base=10, numticks=100))
+plt.gca().yaxis.set_minor_locator(LogLocator(base=10, subs=range(2, 10), numticks=1000))
+plt.gca().yaxis.set_minor_formatter(NullFormatter())
+plt.yticks(fontsize=8)
 plt.xlabel("liczba iteracji")
 plt.ylabel("f_best (obcięte od dołu do 1e-30)")
-plt.grid(True, alpha=0.4)
+grid()
 plt.legend(ncol=2, fontsize=8)
 plt.tight_layout()
 plt.savefig(f"{IMG}/zbieznosc.png", dpi=160)
