@@ -29,7 +29,7 @@
 \newcommand{\secondAuthor}{Dmytro Dzhusov, <nr. indeksu>}
 \newcommand{\thirdAuthor}{Filip Patuła, <nr. indeksu>}
 \newcommand{\fourthAuthor}{Mykola Pozniak, <nr. indeksu>}
-\newcommand{\dataRaportu}{28.12.2026}
+\newcommand{\dataRaportu}{29.12.2026}
 
 \title{\textbf{Programowanie równoległe i rozproszone}\\[0.4cm]
 \Large Projekt -- Etap I\\[0.2cm]
@@ -95,7 +95,7 @@ W projekcie wykorzystano dwie funkcje wskazane w dodatku do zadania:
 \hline
 Liczba cząstek & 240 (w serii dodatkowej 30--480)\\
 \hline
-\rowcolor{tabpas} Wymiar problemu & 1000, 2000, 4000 (w seriach dodatkowych 4--10000)\\
+\rowcolor{tabpas} Wymiar problemu & 500, 1000, 2000 (w seriach dodatkowych 4--10000)\\
 \hline
 Współczynnik bezwładności $\omega$ & 0{,}5\\
 \hline
@@ -162,9 +162,9 @@ TODO
 
 \subsection{Weryfikacja poprawności}
 Obie funkcje mają minimum równe 0, więc jako miarę błędu program wypisuje residuum $\sqrt{f_{best}}$.
-Dla $n=4$ algorytm osiąga $f_{best}$ równe $9{,}39\cdot 10^{-13}$ (Woods) i $3{,}17\cdot 10^{-12}$ (Powell), co potwierdza
+Dla $n=4$ algorytm osiąga $f_{best}$ równe $2{,}04\cdot 10^{-12}$ (Woods) i $2{,}01\cdot 10^{-10}$ (Powell), co potwierdza
 poprawność implementacji na małym zadaniu. Dla dużych $n$ rozwiązanie jest wciąż daleko od minimum
-(Woods, $n=4000$: $f_{best}=$$1{,}17\cdot 10^{4}$), więc nie należy go traktować jako przybliżenia minimum.
+(Woods, $n=2000$: $f_{best}=$$3433$), więc nie należy go traktować jako przybliżenia minimum.
 Powtórzenia z tym samym ziarnem dają identyczne $f_{best}$.
 
 \section{Implementacje równoległe}
@@ -187,7 +187,10 @@ wynik i liczba iteracji są identyczne jak w wersji sekwencyjnej dla każdego $p
 \begin{minted}[linenos, breaklines, fontsize=\small]{c++}
 static void computeRange(Shared &shared, int id) {
   const long long size = shared.parameters->swarmSize;
-  generateNewPopulation(*shared.swarm, shared.fitness, *shared.parameters, static_cast<int>(size * id / shared.threads),
+  generateNewPopulation(*shared.swarm,
+                        shared.fitness,
+                        *shared.parameters,
+                        static_cast<int>(size * id / shared.threads),
                         static_cast<int>(size * (id + 1) / shared.threads));
 }
 
@@ -261,8 +264,8 @@ Język programowania & C++17\\
 \end{table}
 
 \subsection{Plan eksperymentów}
-Testy przeprowadzono dla obu funkcji i różnych rozmiarów problemu. Dla $n=4000$ i 12000 iteracji
-obliczenia sekwencyjne trwają ok. 1{,}5 minuty (limit z zasad: 2 minuty). Seria główna: 5 powtórzeń,
+Testy przeprowadzono dla obu funkcji i różnych rozmiarów problemu. Dla $n=2000$ i 12000 iteracji
+obliczenia sekwencyjne trwają ok. 98 s (limit z zasad: 2 minuty). Seria główna: 5 powtórzeń,
 serie dodatkowe: 3 powtórzenia (kryterium dla małych $n$ i jakość rozwiązania: 1 uruchomienie); podawana jest mediana.
 W serii sekwencyjnej proces był przypięty do jednego procesora wirtualnego (\texttt{--cpuset-cpus=2}).
 Wersję na wątkach zmierzono dla $p\in\{1,2,3,4,6\}$ (6 rdzeni fizycznych, po jednym procesorze wirtualnym
@@ -291,11 +294,11 @@ Dlatego obok czasów podano $f_{best}$ i residuum $\sqrt{f_{best}}$: im bliżej 
 \hline
 \multicolumn{1}{|c|}{\cellcolor{tabglowa}\color{white}\textbf{$n$}} & \multicolumn{1}{|c|}{\cellcolor{tabglowa}\color{white}\textbf{$p$}} & \multicolumn{1}{c|}{\cellcolor{tabsekw}\textbf{$T$ [s]}} & \multicolumn{1}{c|}{\cellcolor{tabsekw}\textbf{min--max [s]}} & \multicolumn{1}{c|}{\cellcolor{tabpopr}\textbf{$f_{best}$}} & \multicolumn{1}{c|}{\cellcolor{tabpopr}\textbf{residuum}}\\
 \hline
-\textbf{1000} & 1 & \textbf{23{,}073} & 22{,}878--23{,}279 & $1166$ & $34{,}14$\\
+\textbf{500} & 1 & \textbf{23{,}820} & 23{,}506--24{,}471 & $443{,}5$ & $21{,}06$\\
 \hline
-\rowcolor{tabpas} \textbf{2000} & 1 & \textbf{46{,}727} & 45{,}207--46{,}970 & $3399$ & $58{,}3$\\
+\rowcolor{tabpas} \textbf{1000} & 1 & \textbf{48{,}004} & 46{,}681--50{,}428 & $1071$ & $32{,}73$\\
 \hline
-\textbf{4000} & 1 & \textbf{94{,}128} & 92{,}286--94{,}715 & $1{,}17\cdot 10^{4}$ & $108{,}2$\\
+\textbf{2000} & 1 & \textbf{97{,}336} & 93{,}584--99{,}768 & $3433$ & $58{,}59$\\
 \hline
 \end{tabular}
 \end{table}
@@ -310,11 +313,11 @@ Dlatego obok czasów podano $f_{best}$ i residuum $\sqrt{f_{best}}$: im bliżej 
 \hline
 \multicolumn{1}{|c|}{\cellcolor{tabglowa}\color{white}\textbf{$n$}} & \multicolumn{1}{|c|}{\cellcolor{tabglowa}\color{white}\textbf{$p$}} & \multicolumn{1}{c|}{\cellcolor{tabsekw}\textbf{$T$ [s]}} & \multicolumn{1}{c|}{\cellcolor{tabsekw}\textbf{min--max [s]}} & \multicolumn{1}{c|}{\cellcolor{tabpopr}\textbf{$f_{best}$}} & \multicolumn{1}{c|}{\cellcolor{tabpopr}\textbf{residuum}}\\
 \hline
-\textbf{1000} & 1 & \textbf{20{,}918} & 20{,}836--21{,}353 & $1{,}005$ & $1{,}002$\\
+\textbf{500} & 1 & \textbf{23{,}173} & 22{,}973--23{,}318 & $0{,}1289$ & $0{,}359$\\
 \hline
-\rowcolor{tabpas} \textbf{2000} & 1 & \textbf{45{,}912} & 45{,}229--46{,}134 & $8{,}468$ & $2{,}91$\\
+\rowcolor{tabpas} \textbf{1000} & 1 & \textbf{48{,}176} & 47{,}101--50{,}751 & $0{,}8927$ & $0{,}9448$\\
 \hline
-\textbf{4000} & 1 & \textbf{92{,}043} & 91{,}218--92{,}722 & $48{,}94$ & $6{,}996$\\
+\textbf{2000} & 1 & \textbf{97{,}902} & 96{,}772--101{,}786 & $7{,}241$ & $2{,}691$\\
 \hline
 \end{tabular}
 \end{table}
@@ -329,19 +332,19 @@ Dlatego obok czasów podano $f_{best}$ i residuum $\sqrt{f_{best}}$: im bliżej 
 \cline{2-3}
 \multirow{-2}{*}{\cellcolor{tabglowa}\color{white}\textbf{$n$}} & \multicolumn{1}{|c|}{\cellcolor{tabsekw}\textbf{Woods}} & \multicolumn{1}{|c|}{\cellcolor{tabrown}\textbf{Powell}}\\
 \hline
-100 & 0{,}282 & 0{,}234\\
+100 & 0{,}440 & 0{,}422\\
 \hline
-\rowcolor{tabpas} 500 & 1{,}224 & 1{,}135\\
+\rowcolor{tabpas} 500 & 2{,}204 & 2{,}166\\
 \hline
-1000 & 2{,}389 & 2{,}453\\
+1000 & 4{,}613 & 4{,}287\\
 \hline
-\rowcolor{tabpas} 2000 & 4{,}823 & 4{,}489\\
+\rowcolor{tabpas} 2000 & 9{,}614 & 9{,}121\\
 \hline
-4000 & 9{,}787 & 9{,}222\\
+4000 & 18{,}912 & 18{,}432\\
 \hline
-\rowcolor{tabpas} 7000 & 16{,}888 & 16{,}216\\
+\rowcolor{tabpas} 7000 & 33{,}349 & 32{,}149\\
 \hline
-10000 & 23{,}990 & 23{,}072\\
+10000 & 47{,}943 & 46{,}754\\
 \hline
 \end{tabular}
 \end{table}
@@ -361,15 +364,15 @@ Dlatego obok czasów podano $f_{best}$ i residuum $\sqrt{f_{best}}$: im bliżej 
 \cline{2-3}
 \multirow{-2}{*}{\cellcolor{tabglowa}\color{white}\textbf{Cząstki}} & \multicolumn{1}{|c|}{\cellcolor{tabsekw}\textbf{Woods}} & \multicolumn{1}{|c|}{\cellcolor{tabrown}\textbf{Powell}}\\
 \hline
-30 & 0{,}292 & 0{,}284\\
+30 & 0{,}578 & 0{,}560\\
 \hline
-\rowcolor{tabpas} 60 & 0{,}603 & 0{,}597\\
+\rowcolor{tabpas} 60 & 1{,}188 & 1{,}171\\
 \hline
-120 & 1{,}153 & 1{,}172\\
+120 & 2{,}390 & 2{,}431\\
 \hline
-\rowcolor{tabpas} 240 & 2{,}417 & 2{,}216\\
+\rowcolor{tabpas} 240 & 4{,}758 & 4{,}683\\
 \hline
-480 & 4{,}870 & 4{,}737\\
+480 & 9{,}895 & 9{,}787\\
 \hline
 \end{tabular}
 \end{table}
@@ -389,15 +392,15 @@ Dlatego obok czasów podano $f_{best}$ i residuum $\sqrt{f_{best}}$: im bliżej 
 \cline{2-3}
 \multirow{-2}{*}{\cellcolor{tabglowa}\color{white}\textbf{Flagi}} & \multicolumn{1}{|c|}{\cellcolor{tabsekw}\textbf{Woods}} & \multicolumn{1}{|c|}{\cellcolor{tabrown}\textbf{Powell}}\\
 \hline
-\texttt{-O0} & 19{,}117 & 19{,}846\\
+\texttt{-O0} & 60{,}242 & 62{,}657\\
 \hline
-\rowcolor{tabpas} \texttt{-O1} & 2{,}030 & 1{,}777\\
+\rowcolor{tabpas} \texttt{-O1} & 4{,}825 & 4{,}870\\
 \hline
-\texttt{-O2} & 2{,}566 & 2{,}415\\
+\texttt{-O2} & 4{,}451 & 4{,}418\\
 \hline
-\rowcolor{tabpas} \texttt{-O3} & 2{,}393 & 2{,}152\\
+\rowcolor{tabpas} \texttt{-O3} & 4{,}350 & 4{,}466\\
 \hline
-\texttt{-O3 -march=native} & 4{,}444 & 4{,}221\\
+\texttt{-O3 -march=native} & 4{,}911 & 5{,}093\\
 \hline
 \end{tabular}
 \end{table}
@@ -415,29 +418,29 @@ Dlatego obok czasów podano $f_{best}$ i residuum $\sqrt{f_{best}}$: im bliżej 
 \hline
 \multicolumn{1}{|c|}{\cellcolor{tabglowa}\color{white}\textbf{Funkcja}} & \multicolumn{1}{|c|}{\cellcolor{tabglowa}\color{white}\textbf{$n$}} & \multicolumn{1}{|c|}{\cellcolor{tabglowa}\color{white}\textbf{Iteracje}} & \multicolumn{1}{|c|}{\cellcolor{tabglowa}\color{white}\textbf{Czas [s]}} & \multicolumn{1}{|c|}{\cellcolor{tabglowa}\color{white}\textbf{$f_{best}$}} & \multicolumn{1}{|c|}{\cellcolor{tabglowa}\color{white}\textbf{residuum}}\\
 \hline
-\cellcolor{tabsekw} & 4 & 8335 & 0{,}110 & $9{,}39\cdot 10^{-13}$ & $9{,}69\cdot 10^{-7}$\\
+\cellcolor{tabsekw} & 4 & 11868 & 0{,}189 & $2{,}04\cdot 10^{-12}$ & $1{,}43\cdot 10^{-6}$\\
 \cline{2-6}
-\cellcolor{tabsekw} & 40 & 11379 & 1{,}156 & $7{,}401$ & $2{,}72$\\
+\cellcolor{tabsekw} & 40 & 12000 & 1{,}792 & $22{,}53$ & $4{,}746$\\
 \cline{2-6}
-\cellcolor{tabsekw} & 100 & 112 & 0{,}025 & $762{,}8$ & $27{,}62$\\
+\cellcolor{tabsekw} & 100 & 12000 & 4{,}483 & $69{,}78$ & $8{,}353$\\
 \cline{2-6}
-\cellcolor{tabsekw} & 1000 & 12000 & 23{,}073 & $1166$ & $34{,}14$\\
+\cellcolor{tabsekw} & 500 & 12000 & 23{,}820 & $443{,}5$ & $21{,}06$\\
 \cline{2-6}
-\cellcolor{tabsekw} & 2000 & 12000 & 46{,}727 & $3399$ & $58{,}3$\\
+\cellcolor{tabsekw} & 1000 & 12000 & 48{,}004 & $1071$ & $32{,}73$\\
 \cline{2-6}
-\cellcolor{tabsekw}\multirow{-6}{*}{\textbf{Woods}} & 4000 & 12000 & 94{,}128 & $1{,}17\cdot 10^{4}$ & $108{,}2$\\
+\cellcolor{tabsekw}\multirow{-6}{*}{\textbf{Woods}} & 2000 & 12000 & 97{,}336 & $3433$ & $58{,}59$\\
 \hline\hline
-\cellcolor{tabrown} & 4 & 1066 & 0{,}009 & $3{,}17\cdot 10^{-12}$ & $1{,}78\cdot 10^{-6}$\\
+\cellcolor{tabrown} & 4 & 1395 & 0{,}023 & $2{,}01\cdot 10^{-10}$ & $1{,}42\cdot 10^{-5}$\\
 \cline{2-6}
-\cellcolor{tabrown} & 40 & 10815 & 0{,}831 & $1{,}33\cdot 10^{-5}$ & $3{,}65\cdot 10^{-3}$\\
+\cellcolor{tabrown} & 40 & 9681 & 1{,}497 & $1{,}99\cdot 10^{-5}$ & $4{,}46\cdot 10^{-3}$\\
 \cline{2-6}
-\cellcolor{tabrown} & 100 & 12000 & 2{,}239 & $1{,}09\cdot 10^{-3}$ & $0{,}03303$\\
+\cellcolor{tabrown} & 100 & 12000 & 4{,}494 & $6{,}52\cdot 10^{-4}$ & $0{,}02554$\\
 \cline{2-6}
-\cellcolor{tabrown} & 1000 & 11197 & 20{,}918 & $1{,}005$ & $1{,}002$\\
+\cellcolor{tabrown} & 500 & 12000 & 23{,}173 & $0{,}1289$ & $0{,}359$\\
 \cline{2-6}
-\cellcolor{tabrown} & 2000 & 12000 & 45{,}912 & $8{,}468$ & $2{,}91$\\
+\cellcolor{tabrown} & 1000 & 12000 & 48{,}176 & $0{,}8927$ & $0{,}9448$\\
 \cline{2-6}
-\cellcolor{tabrown}\multirow{-6}{*}{\textbf{Powell}} & 4000 & 12000 & 92{,}043 & $48{,}94$ & $6{,}996$\\
+\cellcolor{tabrown}\multirow{-6}{*}{\textbf{Powell}} & 2000 & 12000 & 97{,}902 & $7{,}241$ & $2{,}691$\\
 \hline\hline
 \end{tabular}
 \end{table}
@@ -456,9 +459,9 @@ S(n,p)=\frac{T(n,1)}{T(n,p)},
 gdzie $n$ oznacza rozmiar problemu, $p$ liczbę rdzeni/wątków, $T(n,1)$ czas wykonania dla jednego rdzenia/wątku, a $T(n,p)$ czas wykonania dla $p$ rdzeni/wątków.
 
 \subsection{Przykładowe obliczenie}
-Dla funkcji Woods, $n=4000$, $p=6$; jako $T(n,1)$ przyjęto czas wersji sekwencyjnej:
+Dla funkcji Woods, $n=2000$, $p=6$; jako $T(n,1)$ przyjęto czas wersji sekwencyjnej:
 \[
-S(4000,6)=\frac{93{,}71}{27{,}44}=3{,}42.
+S(2000,6)=\frac{93{,}54}{26{,}41}=3{,}54.
 \]
 
 \subsection{Wyniki przyspieszenia}
@@ -470,17 +473,17 @@ S(4000,6)=\frac{93{,}71}{27{,}44}=3{,}42.
 \hline
 \rowcolor{tabsekw} $n$ & & sekw. & $p=1$ & $p=2$ & $p=3$ & $p=4$ & $p=6$\\
 \hline
-\textbf{1000} & $T$ [s] & 22{,}86 & 23{,}87 & 15{,}15 & 10{,}46 & 8{,}80 & 7{,}57\\
+\textbf{500} & $T$ [s] & 23{,}21 & 21{,}89 & 12{,}81 & 9{,}21 & 7{,}99 & 7{,}50\\
 \cline{2-8}
-\rowcolor{tabpas} & $S(n,p)$ & --- & \textbf{0{,}96} & \textbf{1{,}51} & \textbf{2{,}18} & \textbf{2{,}60} & \textbf{3{,}02}\\
+\rowcolor{tabpas} & $S(n,p)$ & --- & \textbf{1{,}06} & \textbf{1{,}81} & \textbf{2{,}52} & \textbf{2{,}91} & \textbf{3{,}09}\\
 \hline
-\textbf{2000} & $T$ [s] & 47{,}06 & 48{,}77 & 29{,}01 & 19{,}77 & 16{,}81 & 14{,}04\\
+\textbf{1000} & $T$ [s] & 45{,}58 & 44{,}33 & 25{,}72 & 19{,}19 & 15{,}32 & 13{,}26\\
 \cline{2-8}
-\rowcolor{tabpas} & $S(n,p)$ & --- & \textbf{0{,}96} & \textbf{1{,}62} & \textbf{2{,}38} & \textbf{2{,}80} & \textbf{3{,}35}\\
+\rowcolor{tabpas} & $S(n,p)$ & --- & \textbf{1{,}03} & \textbf{1{,}77} & \textbf{2{,}37} & \textbf{2{,}98} & \textbf{3{,}44}\\
 \hline
-\textbf{4000} & $T$ [s] & 93{,}71 & 97{,}43 & 58{,}38 & 39{,}65 & 33{,}89 & 27{,}44\\
+\textbf{2000} & $T$ [s] & 93{,}54 & 90{,}11 & 50{,}47 & 36{,}74 & 31{,}39 & 26{,}41\\
 \cline{2-8}
-\rowcolor{tabpas} & $S(n,p)$ & --- & \textbf{0{,}96} & \textbf{1{,}61} & \textbf{2{,}36} & \textbf{2{,}76} & \textbf{3{,}42}\\
+\rowcolor{tabpas} & $S(n,p)$ & --- & \textbf{1{,}04} & \textbf{1{,}85} & \textbf{2{,}55} & \textbf{2{,}98} & \textbf{3{,}54}\\
 \hline
 \end{tabular}
 \end{table}
@@ -497,17 +500,17 @@ S(4000,6)=\frac{93{,}71}{27{,}44}=3{,}42.
 \hline
 \rowcolor{tabsekw} $n$ & & sekw. & $p=1$ & $p=2$ & $p=3$ & $p=4$ & $p=6$\\
 \hline
-\textbf{1000} & $T$ [s] & 21{,}40 & 22{,}23 & 12{,}63 & 9{,}83 & 8{,}05 & 6{,}96\\
+\textbf{500} & $T$ [s] & 22{,}68 & 21{,}28 & 13{,}13 & 9{,}28 & 8{,}20 & 7{,}06\\
 \cline{2-8}
-\rowcolor{tabpas} & $S(n,p)$ & --- & \textbf{0{,}96} & \textbf{1{,}69} & \textbf{2{,}18} & \textbf{2{,}66} & \textbf{3{,}08}\\
+\rowcolor{tabpas} & $S(n,p)$ & --- & \textbf{1{,}07} & \textbf{1{,}73} & \textbf{2{,}44} & \textbf{2{,}77} & \textbf{3{,}21}\\
 \hline
-\textbf{2000} & $T$ [s] & 45{,}07 & 48{,}08 & 27{,}68 & 19{,}34 & 17{,}00 & 13{,}97\\
+\textbf{1000} & $T$ [s] & 45{,}73 & 43{,}76 & 25{,}03 & 18{,}75 & 15{,}22 & 12{,}81\\
 \cline{2-8}
-\rowcolor{tabpas} & $S(n,p)$ & --- & \textbf{0{,}94} & \textbf{1{,}63} & \textbf{2{,}33} & \textbf{2{,}65} & \textbf{3{,}23}\\
+\rowcolor{tabpas} & $S(n,p)$ & --- & \textbf{1{,}05} & \textbf{1{,}83} & \textbf{2{,}44} & \textbf{3{,}00} & \textbf{3{,}57}\\
 \hline
-\textbf{4000} & $T$ [s] & 91{,}42 & 94{,}95 & 54{,}69 & 38{,}93 & 33{,}03 & 26{,}11\\
+\textbf{2000} & $T$ [s] & 93{,}04 & 90{,}02 & 48{,}99 & 36{,}96 & 30{,}45 & 25{,}45\\
 \cline{2-8}
-\rowcolor{tabpas} & $S(n,p)$ & --- & \textbf{0{,}96} & \textbf{1{,}67} & \textbf{2{,}35} & \textbf{2{,}77} & \textbf{3{,}50}\\
+\rowcolor{tabpas} & $S(n,p)$ & --- & \textbf{1{,}03} & \textbf{1{,}90} & \textbf{2{,}52} & \textbf{3{,}05} & \textbf{3{,}66}\\
 \hline
 \end{tabular}
 \end{table}
@@ -519,20 +522,20 @@ S(4000,6)=\frac{93{,}71}{27{,}44}=3{,}42.
 
 \subsection{Analiza wyników}
 \begin{itemize}
-  \item Na 6 wątkach przyspieszenie wynosi od 3{,}02 do 3{,}50 i na ogół rośnie z $n$,
+  \item Na 6 wątkach przyspieszenie wynosi od 3{,}09 do 3{,}66 i na ogół rośnie z $n$,
   ale jest wyraźnie mniejsze od idealnego. Możliwe przyczyny (nie weryfikowano ich osobno) to niższe taktowanie
   przy wielu obciążonych rdzeniach, przepustowość pamięci i praca w maszynie wirtualnej.
-  \item Dla $p=1$ wersja na wątkach jest nieco wolniejsza od sekwencyjnej ($S\approx 0{,}96$), co jest narzutem jej organizacji.
+  \item Dla $p=1$ czas wersji na wątkach jest zbliżony do sekwencyjnej ($S$ od 1{,}03 do 1{,}07).
   \item We wszystkich pomiarach $f_{best}$ i liczba iteracji były identyczne jak w wersji sekwencyjnej.
   \item Czas rośnie w przybliżeniu liniowo z $n$, liczbą cząstek i liczbą iteracji.
-  \item Flagi kompilatora silnie wpływają na czas, więc wszystkie wersje kompilowano z \texttt{-O2};
-  \texttt{-O3 -march=native} wydłuża czas i dla funkcji Woods zmienia $f_{best}$.
-  \item Dla $n=1000$--$4000$ kryterium Cauchy'ego zwykle nie przerywa obliczeń przed limitem 12000 iteracji.
-  Dla funkcji Woods i $n=100$ przerywa je już po 112 iteracjach, daleko od minimum.
+  \item Kompilacja z \texttt{-O0} jest 14 razy wolniejsza niż \texttt{-O2}, natomiast \texttt{-O1}, \texttt{-O2}
+  i \texttt{-O3} różnią się o najwyżej 10\%. \texttt{-O3 -march=native} wydłuża czas i dla funkcji Woods zmienia $f_{best}$.
+  Wszystkie wersje kompilowano z \texttt{-O2}.
+  \item Dla $n=500$--$2000$ kryterium Cauchy'ego nie przerwało obliczeń przed limitem 12000 iteracji.
 \end{itemize}
 
 \section{Wnioski}
-Zmierzono wersję sekwencyjną i wersję na wątkach dla obu funkcji; rozmiary do $n=4000$ mieszczą się w limicie 2 minut.
+Zmierzono wersję sekwencyjną i wersję na wątkach dla obu funkcji; rozmiary do $n=2000$ mieszczą się w limicie 2 minut.
 Koszt obliczeń jest liniowy względem rozmiaru roju i wymiaru, a praca cząstek w iteracji jest niezależna,
 co daje podstawę do zrównoleglenia po cząstkach. Dla dużych $n$ przy 240 cząstkach i 12000 iteracji algorytm
 nie osiąga minimum, więc czasy opisują koszt obliczeń, a nie czas znalezienia rozwiązania.

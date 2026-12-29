@@ -5,7 +5,7 @@ import csv, os, subprocess
 # wersja -> sciezka do programu (dopisz wersje rownolegle, gdy powstana)
 PROGRAMS = {"seq": "./pso_main", "watki": "./pso_threads"}
 FUNCTIONS = ["woods", "powell"]
-SIZES = [1000, 2000, 4000]
+SIZES = [500, 1000, 2000]
 THREADS = [1, 2, 3, 4, 6]   # 6 rdzeni fizycznych; wszystkie dziela 240
 REPEATS = 5
 ITERATIONS = 12000

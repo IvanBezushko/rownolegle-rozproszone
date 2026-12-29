@@ -69,7 +69,7 @@ def plot(name, series, key, values, xlabel, log=False):
     plt.close()
 
 
-SIZES = [1000, 2000, 4000]
+SIZES = [500, 1000, 2000]
 NS = [100, 500, 1000, 2000, 4000, 7000, 10000]
 SW = [30, 60, 120, 240, 480]
 FLAGS = ["-O0", "-O1", "-O2", "-O3", "-O3 -march=native"]
@@ -133,8 +133,8 @@ extra += figure("czas_flagi.png", "Czas w zależności od opcji kompilatora")
 extra += "\\subsection{Kryterium zbieżności Cauchy'ego}\n"
 body = []
 for f in NAMES:
-    for n in (4, 40, 100, 1000, 2000, 4000):
-        s = "glowna" if n >= 1000 else "cauchy"
+    for n in (4, 40, 100, 500, 1000, 2000):
+        s = "glowna" if n >= 500 else "cauchy"
         r = sel(s, funkcja=f, n=n)[0]
         body.append(f"{NAMES[f]} & {n} & {r['iteracje']} & {pl(med(s, funkcja=f, n=n))} & {sci(r['f_best'])} & {sci(r['residuum'])}")
 extra += table("Zakończenie przez kryterium Cauchy'ego (tol $=10^{-8}$, okno 50, limit 12000 iteracji)",
@@ -158,7 +158,7 @@ def between(start, end, new):
     tex = tex[:a] + new + tex[b:]
 
 
-sub(r"\newcommand{\dataRaportu}{<data>}", r"\newcommand{\dataRaportu}{26.12.2026}")
+sub(r"\newcommand{\dataRaportu}{<data>}", r"\newcommand{\dataRaportu}{29.12.2026}")
 between(r"  \item \textbf{Funkcja 1 -- [nazwa]:}", r"\end{enumerate}", r"""  \item \textbf{Funkcja 1 -- Woods:}
   \[
   \begin{aligned}
@@ -184,7 +184,7 @@ Każda współrzędna prędkości jest ograniczana do $[-0{,}1;0{,}1]$. Pozycje 
 """ + tex[b:]
 for old, new in [
     (r"Liczba cząstek & [wartość]", r"Liczba cząstek & 240 (w serii dodatkowej 30--480)"),
-    (r"Wymiar problemu & [wartość]", r"Wymiar problemu & 1000, 2000, 4000 (w seriach dodatkowych 4--10000)"),
+    (r"Wymiar problemu & [wartość]", r"Wymiar problemu & 500, 1000, 2000 (w seriach dodatkowych 4--10000)"),
     (r"$\omega$ & [wartość]", r"$\omega$ & 0{,}5"),
     (r"$c_1$, $c_2$ & [wartości]", r"$c_1$, $c_2$ & 2{,}0; 2{,}0"),
     (r"Maksymalna liczba iteracji & [wartość]", r"Maksymalna liczba iteracji & 12000"),
@@ -201,7 +201,7 @@ TODO""", rf"""\subsection{{Weryfikacja poprawności}}
 Obie funkcje mają minimum równe 0, więc jako miarę błędu program wypisuje residuum $\sqrt{{f_{{best}}}}$.
 Dla $n=4$ algorytm osiąga $f_{{best}}$ równe {sm['woods']} (Woods) i {sm['powell']} (Powell), co potwierdza
 poprawność implementacji na małym zadaniu. Dla dużych $n$ rozwiązanie jest wciąż daleko od minimum
-(Woods, $n=4000$: $f_{{best}}=${fb['woods', 4000]}), więc nie należy go traktować jako przybliżenia minimum.
+(Woods, $n=2000$: $f_{{best}}=${fb['woods', 2000]}), więc nie należy go traktować jako przybliżenia minimum.
 Powtórzenia z tym samym ziarnem dają identyczne $f_{{best}}$.""")
 
 between(r"\begin{tabular}{p{5cm}|p{10cm}}", r"\end{table}", r"""\begin{tabular}{p{5cm}|p{10cm}}
@@ -214,8 +214,8 @@ Opcje kompilacji & \texttt{-std=c++17 -O2}\\ \hline
 Język programowania & C++17\\ \hline
 \end{tabular}
 """)
-between("Testy przeprowadzono dla obu funkcji", r"\subsection{Pomiar czasu}", r"""Testy przeprowadzono dla obu funkcji i różnych rozmiarów problemu. Dla $n=4000$ i 12000 iteracji
-obliczenia sekwencyjne trwają ok. 1{,}5 minuty (limit z zasad: 2 minuty). Seria główna: 5 powtórzeń,
+between("Testy przeprowadzono dla obu funkcji", r"\subsection{Pomiar czasu}", r"""Testy przeprowadzono dla obu funkcji i różnych rozmiarów problemu. Dla $n=2000$ i 12000 iteracji
+obliczenia sekwencyjne trwają ok. CZAS_MAX s (limit z zasad: 2 minuty). Seria główna: 5 powtórzeń,
 serie dodatkowe: 3 powtórzenia (jakość rozwiązania: 1 uruchomienie); podawana jest mediana.
 Proces był przypięty do jednego procesora wirtualnego (\texttt{--cpuset-cpus=2}).
 Na obecnym etapie zmierzono wyłącznie wersję sekwencyjną ($p=1$).
@@ -247,16 +247,17 @@ Przyspieszenia nie można jeszcze policzyć, ponieważ nie ma pomiarów wersji r
   \item Kompilacja z \texttt{{-O0}} jest {pl(o['woods'], 0)}--{pl(o['powell'], 0)} razy wolniejsza niż \texttt{{-O2}}.
   \texttt{{-O3 -march=native}} skraca czas o {pl(o3['powell'], 0)}--{pl(o3['woods'], 0)}\% względem \texttt{{-O2}}.
   Wszystkie porównywane wersje muszą więc mieć te same flagi.
-  \item Dla $n=1000$--$4000$ kryterium Cauchy'ego zwykle nie przerywa obliczeń przed limitem 12000 iteracji
+  \item Dla $n=500$--$2000$ kryterium Cauchy'ego zwykle nie przerywa obliczeń przed limitem 12000 iteracji
   (liczbę iteracji podaje tabela w sekcji o kryterium), więc o ich zakończeniu decyduje limit, a nie zbieżność.
 \end{{itemize}}""")
 sub(r"""\section{Wnioski}
 TODO""", r"""\section{Wnioski}
-Zmierzono wersję sekwencyjną dla obu funkcji; rozmiary do $n=4000$ mieszczą się w limicie 2 minut.
+Zmierzono wersję sekwencyjną dla obu funkcji; rozmiary do $n=2000$ mieszczą się w limicie 2 minut.
 Koszt obliczeń jest liniowy względem rozmiaru roju i wymiaru, a praca cząstek w iteracji jest niezależna,
 co daje podstawę do zrównoleglenia po cząstkach. Dla dużych $n$ przy 240 cząstkach i 12000 iteracji algorytm
 nie osiąga minimum, więc czasy opisują koszt obliczeń, a nie czas znalezienia rozwiązania.
 Analiza przyspieszenia zostanie uzupełniona po wykonaniu wersji równoległych.""")
 
+sub("CZAS_MAX", f"{max(med('glowna', funkcja=f, n=2000) for f in NAMES):.0f}")
 open(DOC, "w", encoding="utf-8", newline="\n").write(tex)
 print("OK")

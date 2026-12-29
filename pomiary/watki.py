@@ -8,7 +8,7 @@ import matplotlib.pyplot as plt
 
 DOC = "docs/etap_1/Etap_1.tex"
 NAMES = {"woods": "Woods", "powell": "Powell"}
-SIZES = [1000, 2000, 4000]
+SIZES = [500, 1000, 2000]
 P = [1, 2, 3, 4, 6]
 rows = list(csv.DictReader(open("pomiary/wyniki_rownolegle.csv")))
 
@@ -124,12 +124,23 @@ sub("Na obecnym etapie zmierzono wyłącznie wersję sekwencyjną ($p=1$).",
     "na rdzeń: \\texttt{--cpuset-cpus=0,2,4,6,8,10}); wersję sekwencyjną powtórzono w tej samej serii.\n"
     "Każdy pomiar w serii przyspieszeń powtórzono 3 razy.")
 
+flags = list(csv.DictReader(open("pomiary/surowe.csv")))
+
+
+def F(func, flag):
+    return statistics.median(float(r["czas"]) for r in flags
+                             if (r["seria"], r["funkcja"], r["flagi"]) == ("flagi", func, flag))
+
+
+o0 = [F(f, "-O0") / F(f, "-O2") for f in NAMES]
+O0 = "--".join(dict.fromkeys(f"{x:.0f}" for x in sorted(o0)))
+Ox = f"{max(abs(F(f, g) / F(f, '-O2') - 1) for f in NAMES for g in ('-O1', '-O3')) * 100:.0f}"
 a1, a6 = [S(f, n, 6) for f in NAMES for n in SIZES], [S(f, n, 1) for f in NAMES for n in SIZES]
-ex_t1, ex_tp = T("woods", 4000, "seq", 1), T("woods", 4000, "watki", 6)
+ex_t1, ex_tp = T("woods", 2000, "seq", 1), T("woods", 2000, "watki", 6)
 between("\\subsection{Przykładowe obliczenie}", "\\section{Wnioski}", r"""\subsection{Przykładowe obliczenie}
-Dla funkcji Woods, $n=4000$, $p=6$; jako $T(n,1)$ przyjęto czas wersji sekwencyjnej:
+Dla funkcji Woods, $n=2000$, $p=6$; jako $T(n,1)$ przyjęto czas wersji sekwencyjnej:
 \[
-S(4000,6)=\frac{""" + pl(ex_t1) + "}{" + pl(ex_tp) + "}=" + pl(ex_t1 / ex_tp) + r""".
+S(2000,6)=\frac{""" + pl(ex_t1) + "}{" + pl(ex_tp) + "}=" + pl(ex_t1 / ex_tp) + r""".
 \]
 
 \subsection{Wyniki przyspieszenia}
@@ -139,19 +150,18 @@ S(4000,6)=\frac{""" + pl(ex_t1) + "}{" + pl(ex_tp) + "}=" + pl(ex_t1 / ex_tp) + 
   \item Na 6 wątkach przyspieszenie wynosi od """ + pl(min(a1)) + " do " + pl(max(a1)) + r""" i na ogół rośnie z $n$,
   ale jest wyraźnie mniejsze od idealnego. Możliwe przyczyny (nie weryfikowano ich osobno) to niższe taktowanie
   przy wielu obciążonych rdzeniach, przepustowość pamięci i praca w maszynie wirtualnej.
-  \item Dla $p=1$ wersja na wątkach jest nieco wolniejsza od sekwencyjnej ($S\approx """ + pl(statistics.mean(a6)) + r"""$), co jest narzutem jej organizacji.
+  \item Dla $p=1$ czas wersji na wątkach jest zbliżony do sekwencyjnej ($S$ od """ + pl(min(a6)) + " do " + pl(max(a6)) + r""").
   \item We wszystkich pomiarach $f_{best}$ i liczba iteracji były identyczne jak w wersji sekwencyjnej.
   \item Czas rośnie w przybliżeniu liniowo z $n$, liczbą cząstek i liczbą iteracji.
-  \item Flagi kompilatora silnie wpływają na czas, więc wszystkie wersje kompilowano z \texttt{-O2};
-  \texttt{-O3 -march=native} wydłuża czas i dla funkcji Woods zmienia $f_{best}$.
-  \item Dla $n=1000$--$4000$ kryterium Cauchy'ego zwykle nie przerywa obliczeń przed limitem 12000 iteracji.
-  Dla funkcji Woods i $n=100$ przerywa je już po 112 iteracjach, daleko od minimum.
+  \item Kompilacja z \texttt{-O0} jest """ + O0 + r""" razy wolniejsza niż \texttt{-O2}, natomiast \texttt{-O1}, \texttt{-O2}
+  i \texttt{-O3} różnią się o najwyżej """ + Ox + r"""\%. \texttt{-O3 -march=native} wydłuża czas i dla funkcji Woods zmienia $f_{best}$.
+  Wszystkie wersje kompilowano z \texttt{-O2}.
+  \item Dla $n=500$--$2000$ kryterium Cauchy'ego nie przerwało obliczeń przed limitem 12000 iteracji.
 \end{itemize}
 
 """)
 sub("Zmierzono wersję sekwencyjną dla obu funkcji;", "Zmierzono wersję sekwencyjną i wersję na wątkach dla obu funkcji;")
 sub("Analiza przyspieszenia zostanie uzupełniona po wykonaniu wersji równoległych.",
     "Wersja na wątkach daje takie same wyniki jak sekwencyjna i na 6 rdzeniach skraca czas około trzykrotnie lub więcej.")
-sub("\\newcommand{\\dataRaportu}{26.12.2026}", "\\newcommand{\\dataRaportu}{28.12.2026}")
 open(DOC, "w", encoding="utf-8", newline="\n").write(tex)
 print("OK")

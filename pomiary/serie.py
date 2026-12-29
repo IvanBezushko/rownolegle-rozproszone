@@ -40,7 +40,7 @@ def run(series, func, n, swarm=240, iters=12000, tol=0, flags="-O2", rep=1):
 # A: glowna seria (kryterium Cauchy'ego wlaczone, limit 12000 iteracji)
 for rep in range(1, 6):
     for f in FUNCS:
-        for n in (1000, 2000, 4000):
+        for n in (500, 1000, 2000):
             run("glowna", f, n, tol=1e-8, rep=rep)
 # B: czas w funkcji n
 for rep in range(1, 4):
